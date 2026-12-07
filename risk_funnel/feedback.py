@@ -81,4 +81,5 @@ def feedback_round(train, pool, base, cfg, review_file=None):
                 pool=len(pool), queued=len(queue), reviewed=len(active), random_reviewed=len(random_rows),
                 active_outcomes=dict(Counter(r["outcome"] for r in active_log)),
                 random_outcomes=dict(Counter(r["outcome"] for r in random_log)))
-    return models, queue, active_log, info
+    info["random_ledger"] = "feedback-random.csv"
+    return models, queue, active_log, random_log, info

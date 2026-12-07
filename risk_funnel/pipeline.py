@@ -49,9 +49,10 @@ def run_experiment(parts, cleaning, pretrained: Path, cfg, out: Path, review_fil
     train, pool, valid = (parts[k] for k in ("train", "feedback", "validation"))
     seed = cfg["seed"]
     base = FastModel.fit(train, seed)
-    models, queue, audit, feedback = feedback_round(train, pool, base, cfg, review_file)
+    models, queue, audit, random_audit, feedback = feedback_round(train, pool, base, cfg, review_file)
     export_queue(queue, out / "review-queue.csv")
     write_csv(out / "feedback.csv", ("id", "v0_score", "prediction", "review_label", "outcome", "slices"), audit)
+    write_csv(out / "feedback-random.csv", audit[0].keys(), random_audit)
     print(f"Training on {len(train)} rows, reviewed {feedback['reviewed']} of {len(pool)} feedback rows.", flush=True)
 
     started = perf_counter()

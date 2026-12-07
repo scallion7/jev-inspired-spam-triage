@@ -1,0 +1,480 @@
+{
+  "config": {
+    "batch": 32,
+    "confidence": 0.7,
+    "cpu_threads": 2,
+    "delivery_depth": 2,
+    "depths": [
+      1,
+      2,
+      4
+    ],
+    "epochs": 5,
+    "feedback_limit": 64,
+    "folds": 4,
+    "high_confidence": 0.9,
+    "latency_requests": 150,
+    "lora_rank": 8,
+    "lr": 0.001,
+    "seed": 42,
+    "text_tokens": 64
+  },
+  "delivery": "lora_2L",
+  "export": {
+    "artifacts": {
+      "fp32": {
+        "bytes": 17571214,
+        "sha256": "f522a8785e8215db4eadf26640429305ee79eaf3b01a9d8e2298213a20d0a043"
+      },
+      "int8": {
+        "bytes": 4867984,
+        "sha256": "c0389559cb5addffa3149199ea615657472aa898e85f3ec6a22755836c9d1642"
+      }
+    },
+    "cpu_threads": 2,
+    "criteria": {
+      "deliver": "ordinary message and sender is not blocked",
+      "ham": "personal or expected correspondence",
+      "quarantine": "blocked sender or spam from an unknown sender",
+      "review": "spam from a saved contact",
+      "spam": "unsolicited promotion or deceptive solicitation"
+    },
+    "engine": "qnnpack",
+    "policy_version": "sms-routing-v1",
+    "temperatures": [
+      1.2101271578254664,
+      0.5411739789039727
+    ],
+    "text_tokens": 64
+  },
+  "feedback": {
+    "admitted": 57,
+    "observed_joint_errors": 104,
+    "pool": 508,
+    "selected": 64
+  },
+  "governance": {
+    "external": {
+      "confirmed": 714,
+      "pending": 601,
+      "relabelled": 364
+    },
+    "feedback": {
+      "confirmed": 472,
+      "pending": 33,
+      "relabelled": 3
+    },
+    "test": {
+      "confirmed": 983,
+      "pending": 45,
+      "relabelled": 4
+    },
+    "train": {
+      "confirmed": 2884,
+      "pending": 179,
+      "relabelled": 16
+    },
+    "validation": {
+      "confirmed": 486,
+      "pending": 25,
+      "relabelled": 2
+    }
+  },
+  "governance_sha256": "7d890f78666b9abe6e3e316ee9e75855fc8e8124feac09754a452cdd9d1c0d18",
+  "machine": {
+    "arch": "arm64",
+    "os": "Darwin",
+    "torch": "2.8.0"
+  },
+  "metrics": {
+    "external": {
+      "base_mlm": {
+        "any_record_flip": 1.0,
+        "ece": 0.10876703708929206,
+        "flip": 0.6652769505658129,
+        "joint_accuracy": 0.2823108993448481,
+        "question_accuracy": 0.3972602739726027,
+        "records": 1679,
+        "risk_accuracy": 0.4669446098868374,
+        "risk_ece": 0.10457433969694419,
+        "risk_f1": 0.6366220056841251,
+        "route_accuracy": 0.3275759380583681,
+        "route_ece": 0.11295973448163993,
+        "route_macro_f1": 0.16449828024525198
+      },
+      "before_feedback": {
+        "any_record_flip": 0.17629541393686718,
+        "ece": 0.32885911667328316,
+        "flip": 0.05767321818542783,
+        "joint_accuracy": 0.4889815366289458,
+        "question_accuracy": 0.5402025014889815,
+        "records": 1679,
+        "risk_accuracy": 0.5723645026801668,
+        "risk_ece": 0.37933542607671233,
+        "risk_f1": 0.22462203023758098,
+        "route_accuracy": 0.5080405002977963,
+        "route_ece": 0.2783828072698538,
+        "route_macro_f1": 0.30441749102107973
+      },
+      "int8": {
+        "any_record_flip": 0.2030970815961882,
+        "ece": 0.3333976986700269,
+        "flip": 0.08100059559261465,
+        "joint_accuracy": 0.4949374627754616,
+        "question_accuracy": 0.5568790946992257,
+        "records": 1679,
+        "risk_accuracy": 0.5896366885050626,
+        "risk_ece": 0.34951935216580143,
+        "risk_f1": 0.28154327424400416,
+        "route_accuracy": 0.5241215008933889,
+        "route_ece": 0.3172760451742522,
+        "route_macro_f1": 0.3228047631020144
+      },
+      "lora_1L": {
+        "any_record_flip": 0.19594997022036928,
+        "ece": 0.29853637094079394,
+        "flip": 0.05499305141949573,
+        "joint_accuracy": 0.48183442525312686,
+        "question_accuracy": 0.542287075640262,
+        "records": 1679,
+        "risk_accuracy": 0.5729600952948184,
+        "risk_ece": 0.347578486543864,
+        "risk_f1": 0.21639344262295082,
+        "route_accuracy": 0.5116140559857058,
+        "route_ece": 0.24949425533772396,
+        "route_macro_f1": 0.310047884713983
+      },
+      "lora_2L": {
+        "any_record_flip": 0.1953543776057177,
+        "ece": 0.3364998432237566,
+        "flip": 0.07782410164780623,
+        "joint_accuracy": 0.4937462775461584,
+        "question_accuracy": 0.5565812983919,
+        "records": 1679,
+        "risk_accuracy": 0.5914234663490173,
+        "risk_ece": 0.34728917918035834,
+        "risk_f1": 0.2839248434237996,
+        "route_accuracy": 0.5217391304347826,
+        "route_ece": 0.32571050726715484,
+        "route_macro_f1": 0.3163493209834086
+      },
+      "lora_4L": {
+        "any_record_flip": 0.0684931506849315,
+        "ece": 0.37020958484694866,
+        "flip": 0.024518562636489973,
+        "joint_accuracy": 0.5461584276354973,
+        "question_accuracy": 0.5771292435973794,
+        "records": 1679,
+        "risk_accuracy": 0.566408576533651,
+        "risk_ece": 0.3837059851325091,
+        "risk_f1": 0.2,
+        "route_accuracy": 0.5878499106611078,
+        "route_ece": 0.3645866434386795,
+        "route_macro_f1": 0.44360713601054974
+      },
+      "word_lr_rule": {
+        "any_record_flip": null,
+        "ece": 0.36168497604867716,
+        "flip": null,
+        "joint_accuracy": 0.5568790946992257,
+        "question_accuracy": 0.5756402620607505,
+        "records": 1679,
+        "risk_accuracy": 0.5568790946992257,
+        "risk_ece": 0.37726869429541776,
+        "risk_f1": 0.2135306553911205,
+        "route_accuracy": 0.5944014294222751,
+        "route_ece": 0.34610125780193657,
+        "route_macro_f1": 0.4753012027365626
+      }
+    },
+    "test": {
+      "base_mlm": {
+        "any_record_flip": 1.0,
+        "ece": 0.3544574481132897,
+        "flip": 0.6626291989664083,
+        "joint_accuracy": 0.08139534883720931,
+        "question_accuracy": 0.15164728682170542,
+        "records": 1032,
+        "risk_accuracy": 0.13178294573643412,
+        "risk_ece": 0.43994506882624745,
+        "risk_f1": 0.2328767123287671,
+        "route_accuracy": 0.17151162790697674,
+        "route_ece": 0.26896982740033193,
+        "route_macro_f1": 0.09760132340777501
+      },
+      "before_feedback": {
+        "any_record_flip": 0.16763565891472867,
+        "ece": 0.01737314834635662,
+        "flip": 0.052487080103359174,
+        "joint_accuracy": 0.8013565891472868,
+        "question_accuracy": 0.8837209302325582,
+        "records": 1032,
+        "risk_accuracy": 0.9612403100775194,
+        "risk_ece": 0.020273806135336574,
+        "risk_f1": 0.8561151079136691,
+        "route_accuracy": 0.8062015503875969,
+        "route_ece": 0.03992513793036202,
+        "route_macro_f1": 0.5266666122382333
+      },
+      "int8": {
+        "any_record_flip": 0.19186046511627908,
+        "ece": 0.024825710811907105,
+        "flip": 0.07041343669250646,
+        "joint_accuracy": 0.8062015503875969,
+        "question_accuracy": 0.8817829457364341,
+        "records": 1032,
+        "risk_accuracy": 0.9428294573643411,
+        "risk_ece": 0.01335269984855707,
+        "risk_f1": 0.7900355871886121,
+        "route_accuracy": 0.8207364341085271,
+        "route_ece": 0.036515062019469656,
+        "route_macro_f1": 0.48700196801110923
+      },
+      "lora_1L": {
+        "any_record_flip": 0.18507751937984496,
+        "ece": 0.0418098549961419,
+        "flip": 0.056363049095607236,
+        "joint_accuracy": 0.813953488372093,
+        "question_accuracy": 0.8895348837209303,
+        "records": 1032,
+        "risk_accuracy": 0.9544573643410853,
+        "risk_ece": 0.014448870973385508,
+        "risk_f1": 0.8278388278388278,
+        "route_accuracy": 0.8246124031007752,
+        "route_ece": 0.06917083901889846,
+        "route_macro_f1": 0.5506856611813772
+      },
+      "lora_2L": {
+        "any_record_flip": 0.18507751937984496,
+        "ece": 0.028988678023348723,
+        "flip": 0.06944444444444445,
+        "joint_accuracy": 0.8013565891472868,
+        "question_accuracy": 0.8793604651162791,
+        "records": 1032,
+        "risk_accuracy": 0.9408914728682171,
+        "risk_ece": 0.018477012692333237,
+        "risk_f1": 0.7813620071684588,
+        "route_accuracy": 0.8178294573643411,
+        "route_ece": 0.040216604872437244,
+        "route_macro_f1": 0.4788287751888752
+      },
+      "lora_4L": {
+        "any_record_flip": 0.01065891472868217,
+        "ece": 0.009976305593696461,
+        "flip": 0.003875968992248062,
+        "joint_accuracy": 0.9748062015503876,
+        "question_accuracy": 0.9777131782945736,
+        "records": 1032,
+        "risk_accuracy": 0.9767441860465116,
+        "risk_ece": 0.0071814915244416055,
+        "risk_f1": 0.9083969465648855,
+        "route_accuracy": 0.9786821705426356,
+        "route_ece": 0.0204585690829131,
+        "route_macro_f1": 0.9422414981387116
+      },
+      "word_lr_rule": {
+        "any_record_flip": null,
+        "ece": 0.00788760313070163,
+        "flip": null,
+        "joint_accuracy": 0.9893410852713178,
+        "question_accuracy": 0.9898255813953488,
+        "records": 1032,
+        "risk_accuracy": 0.9893410852713178,
+        "risk_ece": 0.008604416307476033,
+        "risk_f1": 0.9591078066914498,
+        "route_accuracy": 0.9903100775193798,
+        "route_ece": 0.0071707899539269725,
+        "route_macro_f1": 0.9745527100291166
+      }
+    }
+  },
+  "policy": "sms-routing-v1",
+  "quantization": {
+    "external": {
+      "changed_records": 37,
+      "joint_accuracy_delta": 0.001191185229303171,
+      "mean_kl_fp32_to_int8": 0.0011803049347391635,
+      "question_agreement": 0.9889815366289458,
+      "record_agreement": 0.9779630732578916
+    },
+    "test": {
+      "changed_records": 20,
+      "joint_accuracy_delta": 0.004844961240310086,
+      "mean_kl_fp32_to_int8": 0.0007982513752557764,
+      "question_agreement": 0.9903100775193798,
+      "record_agreement": 0.9806201550387597
+    }
+  },
+  "rule_temperature": 0.6479225081900817,
+  "single_request": {
+    "fp32": {
+      "p50_ms": 0.7040834998406353,
+      "p95_ms": 0.9208461997786799,
+      "p99_ms": 0.9957107500758865,
+      "requests": 150
+    },
+    "int8": {
+      "p50_ms": 1.2282289999347995,
+      "p95_ms": 1.6248477998942688,
+      "p99_ms": 1.7448684104056156,
+      "requests": 150
+    }
+  },
+  "sources": {
+    "base": "google/bert_uncased_L-2_H-128_A-2",
+    "external": {
+      "clean_rows": 1682,
+      "conflict_rows": 0,
+      "duplicate_rows": 266,
+      "excluded_sms_overlap": 3,
+      "families": 1607,
+      "held_out": 1679,
+      "invalid_rows": 8,
+      "multi_message_families": 48,
+      "raw_rows": 1956
+    },
+    "incoming": 0,
+    "input_files": {
+      "arbitrations": null,
+      "evaluation_arbitrations": null,
+      "incoming": null
+    },
+    "larger_base": "google/bert_uncased_L-4_H-256_A-4",
+    "larger_revision": "387825ce42dbb39b87911cdf8e383ee3b25184f8",
+    "revision": "30b0a37ccaaa32f332884b96992754e246e48c5f",
+    "sms_sha256": "7d039a24a6083ed9ef0f806ebad56bbb976e3aeb8de05669173bfdc4996c239d",
+    "youtube_sha256": "bd6182891adb3cfc8334b82c062176dfbebc563bf0ba07e31c2645f916865a0a"
+  },
+  "temperatures": {
+    "base_mlm": [
+      4.999976227003052,
+      4.385724329557348
+    ],
+    "before_feedback": [
+      1.0654880036904284,
+      0.522053508162477
+    ],
+    "int8": [
+      1.2101271578254664,
+      0.5411739789039727
+    ],
+    "lora_1L": [
+      1.462361528631304,
+      0.5979039242824673
+    ],
+    "lora_2L": [
+      1.2101271578254664,
+      0.5411739789039727
+    ],
+    "lora_4L": [
+      3.676720187577008,
+      4.386384380231496
+    ]
+  },
+  "training": {
+    "before_feedback": {
+      "hidden": 128,
+      "layers": 2,
+      "loss": [
+        0.8140078923620027,
+        0.6470215659305967,
+        0.607930598505612,
+        0.553544174967141,
+        0.4658299858816739
+      ],
+      "rank": 8,
+      "rows": 2900,
+      "total": 4394497,
+      "train_seconds": 17.702913209000144,
+      "trainable": 25089
+    },
+    "lora_1L": {
+      "hidden": 128,
+      "layers": 1,
+      "loss": [
+        0.8606022278884395,
+        0.7066046861849163,
+        0.6450203639714348,
+        0.5650483153541225,
+        0.4662470657619061
+      ],
+      "rank": 8,
+      "rows": 2957,
+      "single_request": {
+        "p50_ms": 0.6472704999396228,
+        "p95_ms": 0.8188390995655936,
+        "p99_ms": 0.8861931704177547,
+        "requests": 150
+      },
+      "total": 4192129,
+      "train_seconds": 9.371589125000355,
+      "trainable": 20993
+    },
+    "lora_2L": {
+      "hidden": 128,
+      "layers": 2,
+      "loss": [
+        0.817767419644131,
+        0.6596218776694818,
+        0.5940329368992516,
+        0.5203954214113646,
+        0.4337170714557191
+      ],
+      "rank": 8,
+      "rows": 2957,
+      "single_request": {
+        "p50_ms": 0.9973124997486593,
+        "p95_ms": 1.2576644002820103,
+        "p99_ms": 1.3237012502031575,
+        "requests": 150
+      },
+      "total": 4394497,
+      "train_seconds": 18.6859786670002,
+      "trainable": 25089
+    },
+    "lora_4L": {
+      "hidden": 256,
+      "layers": 4,
+      "loss": [
+        0.7913279748261277,
+        0.47817736471025857,
+        0.2606910359710304,
+        0.16641960429871128,
+        0.10531025050106557
+      ],
+      "rank": 8,
+      "rows": 2957,
+      "single_request": {
+        "p50_ms": 2.863041499949759,
+        "p95_ms": 3.9742814002238442,
+        "p99_ms": 4.109462739861556,
+        "requests": 150
+      },
+      "total": 11204097,
+      "train_seconds": 86.62046187499982,
+      "trainable": 99329
+    }
+  },
+  "validation_ece": {
+    "base_mlm": {
+      "after": 0.38060574568519684,
+      "before": 0.6451752897907221
+    },
+    "before_feedback": {
+      "after": 0.03257170769180461,
+      "before": 0.09848513028127902
+    },
+    "lora_1L": {
+      "after": 0.061920083410886506,
+      "before": 0.10668278124851815
+    },
+    "lora_2L": {
+      "after": 0.019591815866781378,
+      "before": 0.037591279720578914
+    },
+    "lora_4L": {
+      "after": 0.009350440946806482,
+      "before": 0.021649651509935215
+    }
+  }
+}

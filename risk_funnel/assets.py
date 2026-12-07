@@ -16,6 +16,13 @@ MODEL_FILES = {
     "vocab.txt": "07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3",
     "model.safetensors": "7fb69ad9f6866d8983183c930e33828f326470bf6ad8bbb2ad4ed957a92e9414",
 }
+MINI_MODEL = "google/bert_uncased_L-4_H-256_A-4"
+MINI_REVISION = "387825ce42dbb39b87911cdf8e383ee3b25184f8"
+MINI_FILES = {
+    "config.json": "61716a972c73e9cc1d6f1165e27e577c1f4012a3cc480e431f427a78d5071ece",
+    "vocab.txt": MODEL_FILES["vocab.txt"],
+    "pytorch_model.bin": "01671831dfec6818302153919efbfd6ee4ad91dd9fba7f3649bdd6cb7b0f16e4",
+}
 
 
 def verified_file(path: Path, url: str, digest: str) -> Path:
@@ -42,9 +49,10 @@ def corpus_asset(cache: Path) -> Path:
     return verified_file(cache / "uci-sms.zip", DATA_URL, ZIP_SHA)
 
 
-def model_assets(cache: Path) -> Path:
-    directory = cache / REVISION
-    for name, digest in MODEL_FILES.items():
-        url = f"https://huggingface.co/{MODEL}/resolve/{REVISION}/{name}"
+def model_assets(cache: Path, *, mini=False) -> Path:
+    model, revision, files = (MINI_MODEL, MINI_REVISION, MINI_FILES) if mini else (MODEL, REVISION, MODEL_FILES)
+    directory = cache / revision
+    for name, digest in files.items():
+        url = f"https://huggingface.co/{model}/resolve/{revision}/{name}"
         verified_file(directory / name, url, digest)
     return directory

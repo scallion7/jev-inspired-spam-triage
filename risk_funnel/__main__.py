@@ -65,6 +65,8 @@ def main():
     parser.add_argument("--cache", type=Path, default=Path(".cache"))
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     commands = parser.add_subparsers(dest="command", required=True)
+    from .decision.cli import register
+    register(commands)
     commands.add_parser("fetch", help="Download and verify the public dataset and base model")
     review = commands.add_parser("review", help="Export a blind review queue with editable labels")
     review.add_argument("--out", type=Path, default=Path("review-queue.csv"))
@@ -84,6 +86,9 @@ def main():
     os.environ.setdefault("XDG_CACHE_HOME", str(args.cache.resolve()))
     os.environ.setdefault("MPLCONFIGDIR", str(args.cache.resolve() / "matplotlib"))
     try:
+        if args.command == "decision":
+            from .decision.cli import handle
+            return handle(args)
         if args.command == "predict":
             return predict(args)
         if args.command == "verify":

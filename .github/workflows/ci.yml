@@ -26,8 +26,13 @@ jobs:
         run: |
           python -m risk_funnel run --out runs/ci
           python -m risk_funnel verify --run runs/ci
+          python -m risk_funnel decision run --out runs/decision-ci
+          python -m risk_funnel decision loadtest --run runs/decision-ci --matrix --requests 150 --out runs/decision-ci/report/http-benchmark.json
+          python -m risk_funnel decision verify --run runs/decision-ci
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'workflow_dispatch'
         with:
           name: sms-risk-report
-          path: runs/ci/report/
+          path: |
+            runs/ci/report/
+            runs/decision-ci/report/

@@ -1,0 +1,16 @@
+{
+  "seed": 42,
+  "folds": 4,
+  "confidence": 0.70,
+  "high_confidence": 0.90,
+  "cpu_threads": 2,
+  "depths": [1, 2, 4],
+  "delivery_depth": 2,
+  "lora_rank": 8,
+  "epochs": 5,
+  "batch": 32,
+  "lr": 0.001,
+  "text_tokens": 64,
+  "feedback_limit": 64,
+  "latency_requests": 150
+}

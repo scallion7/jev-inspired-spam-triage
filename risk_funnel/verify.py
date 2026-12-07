@@ -3,6 +3,9 @@ import hashlib
 import math
 from collections import Counter
 from fractions import Fraction
+from statistics import median
+
+import numpy as np
 
 from .io import read_json
 from .metrics import metrics
@@ -43,6 +46,20 @@ def verify(directory):
     check(len(reviewed_ids) == len(reviewed) and reviewed_ids <= set(queue), "review membership")
     check(len(reviewed) == report["feedback"]["reviewed"], "feedback count")
     check(dict(Counter(r["outcome"] for r in reviewed)) == report["feedback"]["active_outcomes"], "feedback outcomes")
+    has_random = "random_ledger" in report["feedback"] or (directory/"feedback-random.csv").is_file()
+    if has_random:
+        controls = rows("feedback-random.csv")
+        pool_rows = sorted((s for s in assignments if s["split"] == "feedback"), key=lambda s: s["id"])
+        picks = np.random.default_rng(report["config"]["seed"]).choice(len(pool_rows), len(reviewed), replace=False)
+        check([r["id"] for r in controls] == [pool_rows[i]["id"] for i in picks], "random control selection")
+        outcomes = Counter()
+        for row, i in zip(controls, picks):
+            actual, predicted = pool_rows[i]["label"] == "spam", float(row["v0_score"]) >= .5
+            outcome = (("TN", "FP"), ("FN", "TP"))[actual][predicted]
+            check(row["review_label"] == pool_rows[i]["label"] and row["outcome"] == outcome, "random review")
+            outcomes[outcome] += 1
+        check(len(controls) == report["feedback"]["random_reviewed"] and
+              dict(outcomes) == report["feedback"]["random_outcomes"], "random feedback outcomes")
 
     test = rows("test_predictions.csv")
     held_out = [s for s in assignments if s["split"] == "test"]
@@ -57,6 +74,13 @@ def verify(directory):
         windows = [test[i:i + rule["window"]] for i in range(0, len(test), rule["window"])]
         expected = len(test) if rule["expert_only"] else sum(int(len(w) * limit) for w in windows)
         check(measured["expert_items"] == expected, f"{name} BERT volume")
+        times = measured["elapsed_ms"]
+        check(len(times) == report["config"]["benchmark_repeats"] and all(math.isfinite(t) and t > 0 for t in times),
+              f"{name} timing samples")
+        milliseconds = median(times) * 1000 / len(test)
+        cny = milliseconds * 10 / 3_600_000 * report["config"]["worker_cny_per_hour"]
+        check(math.isclose(milliseconds, measured["ms_per_1000"]) and
+              math.isclose(cny, measured["estimated_cny_per_10000"]), f"{name} elapsed time or cost")
         if name == policy["primary"]:
             for window in windows:
                 check(sum(r["primary_stage"] == "expert" for r in window) == int(len(window) * limit),
@@ -70,4 +94,5 @@ def verify(directory):
     primary = policy["primary"]
     check({r["id"] for r in rows("test_errors.csv")} == {r["id"] for r in test if r[primary] != r["label"]},
           "held-out bad cases")
-    return f"Verified {len(seen)} split IDs, {len(reviewed)} reviews, {len(test)} test predictions and {len(policy['policies'])} policies."
+    result = f"Verified {len(seen)} split IDs, {len(reviewed)} reviews, {len(test)} test predictions and {len(policy['policies'])} policies."
+    return result if has_random else result + " Legacy run has no row-level random review ledger."

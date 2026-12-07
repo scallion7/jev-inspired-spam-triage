@@ -71,6 +71,16 @@ class CommandRoundTrip(unittest.TestCase):
                 self.assertEqual(sum(report["feedback"]["active_outcomes"].get(k, 0) for k in ("FN","FP")), 3)
                 self.assertTrue((out / "report" / "cost-quality.svg").is_file())
                 self.assertIn("Verified", cli(*common, "verify", "--run", out))
+                for stat, key in ((report["feedback"]["random_outcomes"], "TP"),
+                                  (report["funnel"][report["policy"]["primary"]], "estimated_cny_per_10000")):
+                    original = stat.copy()
+                    stat[key] = stat.get(key, 0) + 1
+                    write_json(out / "report" / "metrics.json", report)
+                    with self.assertRaises(SystemExit), redirect_stderr(io.StringIO()):
+                        cli(*common, "verify", "--run", out)
+                    stat.clear()
+                    stat.update(original)
+                write_json(out / "report" / "metrics.json", report)
                 rows = split(clean(lines)[0], cfg["seed"])["test"]
                 inputs = root / "test.txt"
                 inputs.write_text("\n".join(r.text for r in rows))
