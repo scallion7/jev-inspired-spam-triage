@@ -13,6 +13,9 @@ def register(commands):
     group = commands.add_parser("decision", help="Structured governance, two-question LoRA training and CPU deployment")
     group.add_argument("--settings", type=Path, default=Path(__file__).resolve().parents[2]/"decision.json")
     subs = group.add_subparsers(dest="action", required=True)
+    revision = subs.add_parser("revise", help="Diagnose the reference run and retrain the constrained risk model")
+    revision.add_argument("--run", type=Path, required=True, help="Original full decision run")
+    revision.add_argument("--out", type=Path, required=True)
     for name in ("govern", "run"):
         cmd = subs.add_parser(name)
         cmd.add_argument("--out", type=Path)
@@ -22,6 +25,8 @@ def register(commands):
     for name in ("predict", "serve", "loadtest", "compare", "verify", "export"):
         cmd = subs.add_parser(name)
         cmd.add_argument("--run", type=Path, required=True)
+        if name == "verify":
+            cmd.add_argument("--reference", type=Path, help="Original decision run if a revision run was relocated")
         if name in ("predict", "serve", "loadtest"):
             cmd.add_argument("--precision", choices=("fp32","int8"), default="fp32")
             cmd.add_argument("--artifact", type=Path, help="Alternative exported model directory")
@@ -48,6 +53,11 @@ def register(commands):
 def handle(args):
     from .deployment import Runtime, loadtest, server
     from .evaluation import comparison, export_errors, read_jsonl
+    if args.action == "revise":
+        from .revision import run_revision
+        run_revision(args.run, args.cache, args.out)
+        print(args.out)
+        return
     if args.action == "export":
         from ..expert import cpu_setup
         from .data import State
@@ -73,6 +83,10 @@ def handle(args):
         print(args.out)
         return
     if args.action == "verify":
+        if (args.run/"revision.json").is_file():
+            from .revision_verify import verify_revision
+            print(verify_revision(args.run, args.cache, args.reference))
+            return
         from .verify import verify
         print(verify(args.run))
         return
@@ -83,7 +97,8 @@ def handle(args):
         if args.errors:
             if args.errors.exists():
                 raise ValueError(f"Choose a new case review path: {args.errors}")
-            cfg = read_json(args.run/"frozen.json")["config"]
+            settings = "revision.json" if (args.run/"revision.json").exists() else "frozen.json"
+            cfg = read_json(args.run/settings)["config"]
             args.errors.parent.mkdir(parents=True, exist_ok=True)
             export_errors(cases, imported, cfg["high_confidence"], args.errors)
         print(json.dumps(result, indent=2))

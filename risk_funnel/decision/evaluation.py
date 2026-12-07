@@ -32,10 +32,19 @@ def rule_temperature(ledger):
 def rule_predictions(cases, ledger_by_id, temp):
     raw = [[float(ledger_by_id[c["id"]][k]) for k in ("teacher_ham","teacher_spam")] for c in cases]
     risk = softmax(np.log(np.clip(raw, 1e-15, 1)) / temp, axis=1)
-    routes = np.zeros((len(cases), 3))
-    for i, case in enumerate(cases):
-        for label in (0,1):
-            routes[i, route_label(label, case["sender"])] += risk[i,label]
+    return policy_probabilities(risk, [case["sender"] for case in cases])
+
+
+def policy_probabilities(risk, senders):
+    if len(risk) != len(senders):
+        raise ValueError("Expected one risk distribution per sender")
+    routes = np.zeros((len(risk), 3))
+    for i, sender in enumerate(senders):
+        ham_route, spam_route = route_label(0, sender), route_label(1, sender)
+        if ham_route == spam_route:
+            routes[i, ham_route] = 1.
+        else:
+            routes[i, ham_route], routes[i, spam_route] = risk[i]
     return np.column_stack((risk, routes))
 
 

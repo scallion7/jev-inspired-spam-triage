@@ -10,23 +10,26 @@ from torch import nn
 from torch.nn.functional import cross_entropy
 from transformers import BertForMaskedLM, BertTokenizerFast
 
-from .data import OPTIONS, SENDERS, STANDARD, state, targets
+from .data import OPTIONS, SENDERS, state, targets
 
 
 ORDERS = tuple(itertools.product(itertools.permutations((0, 1)), itertools.permutations((2, 3, 4))))
 
 
 class Codec:
-    def __init__(self, vocab: Path, text_tokens):
+    def __init__(self, vocab: Path, text_tokens, *, risk_only=False):
         self.tokenizer = BertTokenizerFast(vocab_file=str(vocab), do_lower_case=True)
         self.text_tokens = text_tokens
+        self.risk_only = risk_only
+        self.orders = (((0, 1),), ((1, 0),)) if risk_only else ORDERS
         tok = self.tokenizer
         tokens = lambda s: tok.encode(s, add_special_tokens=False)
-        self.prefix = {s: [tok.cls_token_id, *tokens(f"sender is {s}. message:")] for s in SENDERS}
+        self.prefix = {s: [tok.cls_token_id, *tokens("message:" if risk_only else f"sender is {s}. message:")]
+                       for s in SENDERS}
         choices = [tokens(f"{name}: {criterion}. applies:") + [tok.mask_token_id]
-                   for name, criterion in OPTIONS]
+                   for name, criterion in (OPTIONS[:2] if risk_only else OPTIONS)]
         self.suffix = {}
-        for order in ORDERS:
+        for order in self.orders:
             suffix, positions = [tok.sep_token_id], [0] * len(choices)
             for question, indices in zip(("message risk?", "delivery action?"), order):
                 suffix.extend(tokens(question))
@@ -51,7 +54,9 @@ class Codec:
         ids = torch.tensor([seq + [0] * (width - len(seq)) for seq in sequences], dtype=torch.long)
         return ids, ids.ne(0).long(), torch.tensor(locations, dtype=torch.long)
 
-    def encode(self, states, order=STANDARD):
+    def encode(self, states, order=None):
+        if order is None:
+            order = self.orders[0]
         return self.pack(states, self.tokenize(states), [order] * len(states))
 
 
@@ -127,7 +132,7 @@ class DecisionModel(nn.Module):
 
 
 @torch.inference_mode()
-def logits(model, codec, states, batch_size, order=STANDARD):
+def logits(model, codec, states, batch_size, order=None):
     model.eval()
     values = [model(*codec.encode(states[i:i+batch_size], order)).detach().numpy()
               for i in range(0, len(states), batch_size)]
@@ -141,9 +146,9 @@ def train(rows, checkpoint, codec, depth, cfg):
     net = DecisionModel(checkpoint, codec, depth, cfg["lora_rank"])
     states = [state(r) for r in rows]
     word_ids = codec.tokenize(states)
-    labels = torch.tensor(targets(rows), dtype=torch.long)
+    labels = torch.tensor([[r.label] for r in rows] if codec.risk_only else targets(rows), dtype=torch.long)
     weights = []
-    for j, classes in enumerate((2, 3)):
+    for j, classes in enumerate((2,) if codec.risk_only else (2, 3)):
         count = torch.bincount(labels[:, j], minlength=classes).clamp(min=1)
         weights.append((len(rows) / count.float()).sqrt())
     params = [p for p in net.parameters() if p.requires_grad]
@@ -155,11 +160,12 @@ def train(rows, checkpoint, codec, depth, cfg):
         shuffled = rng.permutation(len(rows))
         for start in range(0, len(rows), cfg["batch"]):
             ix = shuffled[start:start+cfg["batch"]]
-            orders = [ORDERS[i] for i in rng.integers(len(ORDERS), size=len(ix))]
+            orders = [codec.orders[i] for i in rng.integers(len(codec.orders), size=len(ix))]
             batch = codec.pack([states[i] for i in ix], [word_ids[i] for i in ix], orders)
             scores = net(*batch)
-            loss = (cross_entropy(scores[:, :2], labels[ix, 0], weight=weights[0]) +
-                    cross_entropy(scores[:, 2:], labels[ix, 1], weight=weights[1])) / 2
+            loss = cross_entropy(scores[:, :2], labels[ix, 0], weight=weights[0])
+            if not codec.risk_only:
+                loss = (loss + cross_entropy(scores[:, 2:], labels[ix, 1], weight=weights[1])) / 2
             optimizer.zero_grad(set_to_none=True)
             loss.backward()
             torch.nn.utils.clip_grad_norm_(params, 1.)

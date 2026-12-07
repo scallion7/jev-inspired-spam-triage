@@ -10,14 +10,15 @@ from time import perf_counter
 
 import numpy as np
 import torch
+from scipy.special import softmax
 from torch import nn
 from torch.ao.quantization import default_dynamic_qconfig, float_qparams_weight_only_qconfig, quantize_dynamic
 
 from ..corpus import LABELS, normalize
 from ..expert import cpu_setup
 from ..io import read_json, write_json
-from .data import OPTIONS, ROUTES, SENDERS, STANDARD, VERSION, State
-from .evaluation import option_names, probabilities
+from .data import OPTIONS, ROUTES, SENDERS, VERSION, State
+from .evaluation import option_names, policy_probabilities, probabilities
 from .model import Codec
 
 
@@ -57,6 +58,8 @@ def export(model, codec, checkpoint, cfg, temps, validation_states, directory):
     shutil.copyfile(checkpoint / "vocab.txt", directory / "vocab.txt")
     manifest = dict(policy_version=VERSION, criteria=dict(OPTIONS), engine=engine, text_tokens=cfg["text_tokens"],
                     cpu_threads=cfg["cpu_threads"], temperatures=temps, artifacts=artifacts)
+    if codec.risk_only:
+        manifest["risk_only"] = True
     write_json(directory / "manifest.json", manifest)
     return manifest, loaded
 
@@ -75,7 +78,7 @@ class Runtime:
         if hashlib.sha256(path.read_bytes()).hexdigest() != manifest["artifacts"][precision]["sha256"]:
             raise ValueError("Model fingerprint mismatch")
         self.model = torch.jit.load(str(path), map_location="cpu").eval()
-        self.codec = Codec(directory / "vocab.txt", manifest["text_tokens"])
+        self.codec = Codec(directory / "vocab.txt", manifest["text_tokens"], risk_only=manifest.get("risk_only", False))
         self.temps = manifest["temperatures"]
 
     @torch.inference_mode()
@@ -91,8 +94,13 @@ class Runtime:
             raise ValueError("Options must permute the two fixed candidate sets")
         choices = LABELS + ROUTES
         order = tuple(tuple(choices.index(name) for name in group) for group in names)
-        inputs = self.codec.encode([State("", text, item["sender"])], order)
-        p = probabilities(self.model(*inputs).numpy(), self.temps)[0]
+        inputs = self.codec.encode([State("", text, item["sender"])], order[:1] if self.codec.risk_only else order)
+        scores = self.model(*inputs).numpy()
+        if self.codec.risk_only:
+            risk = softmax(scores.astype(float) / self.temps[0], axis=1)
+            p = policy_probabilities(risk, [item["sender"]])[0]
+        else:
+            p = probabilities(scores, self.temps)[0]
         return dict(risk=dict(zip(LABELS, map(float, p[:2]))), route=dict(zip(ROUTES, map(float, p[2:]))),
                     risk_label=LABELS[int(p[:2].argmax())], route_label=ROUTES[int(p[2:].argmax())],
                     policy_version=VERSION)
