@@ -1,0 +1,15 @@
+{
+  "seed": 42,
+  "review_size": 96,
+  "error_weight": 2.0,
+  "expert_epochs": 4,
+  "expert_batch": 32,
+  "max_tokens": 80,
+  "learning_rate": 0.0002,
+  "cpu_threads": 2,
+  "window": 100,
+  "budgets": [0.0, 0.02, 0.05, 0.10, 0.20, 0.40],
+  "primary_budget": 0.10,
+  "benchmark_repeats": 5,
+  "worker_cny_per_hour": 1.0
+}

@@ -1,0 +1,33 @@
+name: SMS risk funnel
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - name: Install CPU dependencies
+        run: |
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.8.0
+          python -m pip install -r requirements.txt
+      - name: Test the offline pipeline and saved-model inference
+        env:
+          HF_HUB_OFFLINE: '1'
+        run: python -m unittest discover -s tests -v
+      - name: Run the public-corpus experiment
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          python -m risk_funnel run --out runs/ci
+          python -m risk_funnel verify --run runs/ci
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: sms-risk-report
+          path: runs/ci/report/

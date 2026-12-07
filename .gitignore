@@ -1,0 +1,7 @@
+.venv/
+.cache/
+runs/
+review-queue.csv
+__pycache__/
+*.py[cod]
+.DS_Store
