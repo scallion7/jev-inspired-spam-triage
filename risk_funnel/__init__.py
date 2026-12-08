@@ -1,1 +1,1 @@
-"""CPU-trained, budgeted SMS risk classification."""
+"""JEV-inspired language model decisions and budgeted spam classification baselines."""

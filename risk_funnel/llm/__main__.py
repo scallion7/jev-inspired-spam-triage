@@ -1,0 +1,126 @@
+import argparse
+import json
+import math
+import os
+from pathlib import Path
+
+from ..io import read_json
+
+
+def config(path):
+    cfg = read_json(path)
+    for key in ("max_tokens", "vote_batch_size", "rank", "alpha", "epochs", "batch_size",
+                "gradient_accumulation", "eval_batch_size", "feedback_limit", "support_per_video", "window",
+                "timing_repeats"):
+        if type(cfg.get(key)) is not int or cfg[key] < 1:
+            raise ValueError(f"{key} must be a positive integer")
+    if (not 0 <= cfg["distill_weight"] <= 1 or not 0 <= cfg["lora_dropout"] < 1 or
+            not .5 <= cfg["confidence"] <= cfg["high_confidence"] <= 1 or
+            not 0 < cfg["learning_rate"] < math.inf):
+        raise ValueError("Invalid optimizer, distillation or confidence settings")
+    budgets = cfg["budgets"]
+    if (not {0, 1} <= set(budgets) or len(budgets) != len(set(budgets)) or
+            not all(0 <= b <= 1 for b in budgets)):
+        raise ValueError("Budget grid must include 0 and 1 and contain unique fractions in [0,1]")
+    return cfg
+
+
+def parser():
+    p = argparse.ArgumentParser(description="Qwen JEV-style joint risk and action decisions")
+    p.add_argument("--config", type=Path, default=Path(__file__).resolve().parents[2] / "llm.json")
+    subs = p.add_subparsers(dest="action", required=True)
+    commands = {name: subs.add_parser(name, help=help_text) for name, help_text in (
+        ("prepare", "clean public data and freeze split fingerprints"),
+        ("vote", "score training and feedback with a real instruct model"),
+        ("govern", "merge teacher and reviewer ballots and optional signed arbitration"),
+        ("preflight", "check real adapter and head gradients on two training messages"),
+        ("train", "fit a LoRA adapter and candidate head on one GPU"),
+        ("mine", "select governed high-confidence errors from the feedback pool"),
+        ("evaluate", "score all test items and measure semantic flips under reordering"),
+        ("compare", "pair two evaluation reports by item and semantic label"),
+        ("funnel", "run the budgeted GPU cascade and record actual latency and traffic"),
+        ("predict", "predict a message using a trained checkpoint"),
+        ("serve", "start the loopback HTTP decision service"))}
+    commands["prepare"].add_argument("--cache", type=Path, default=Path(".cache"))
+    for name in ("vote", "govern", "preflight", "train", "mine", "evaluate", "compare", "funnel"):
+        commands[name].add_argument("--data", type=Path, required=True)
+    for name, sub in commands.items():
+        if name not in ("serve", "predict"):
+            sub.add_argument("--out", type=Path, required=True)
+    v = commands["vote"]
+    v.add_argument("--role", choices=("teacher", "reviewer"), required=True)
+    v.add_argument("--shard", action="store_true", help="place the judge across visible devices via Accelerate")
+    g = commands["govern"]
+    for role in ("teacher", "reviewer"):
+        g.add_argument("--" + role, type=Path, required=True)
+    g.add_argument("--adjudications", type=Path, help="filled arbitration.csv from an earlier govern stage")
+    for name in ("train", "mine"):
+        group = commands[name].add_mutually_exclusive_group(required=True)
+        group.add_argument("--governance", type=Path, help="governed labels and soft teacher scores")
+        group.add_argument("--public-labels", action="store_true", help="use published labels for a supervised control")
+    train = commands["train"]
+    for name in ("preflight", "train"):
+        commands[name].add_argument("--student", help="dense Qwen3.5 Hugging Face ID or local checkpoint directory")
+        commands[name].add_argument("--revision", help="student checkpoint revision, with --student")
+    train.add_argument("--adapt-comments", action="store_true", help="include the isolated video support partition")
+    train.add_argument("--feedback", type=Path, help="output directory of mine")
+    for name in ("mine", "evaluate", "funnel", "predict", "serve"):
+        commands[name].add_argument("--model", type=Path, required=True, help="trained artifact directory")
+    for name in ("evaluate", "funnel", "predict", "serve"):
+        commands[name].add_argument("--precision", choices=("bf16", "fp8"), default="bf16")
+    for name in ("evaluate", "compare", "funnel"):
+        commands[name].add_argument("--split", choices=("test", "external", "video_holdout"), default="test")
+    for side in ("left", "right"):
+        commands["compare"].add_argument("--" + side, type=Path, required=True)
+    commands["funnel"].add_argument("--cny-per-hour", type=float, help="whole worker rental rate in RMB per hour")
+    commands["funnel"].add_argument("--latency-samples", type=int, default=100)
+    commands["predict"].add_argument("--sender", choices=("unknown", "saved", "blocked"), required=True)
+    commands["predict"].add_argument("--text", required=True)
+    commands["predict"].add_argument("--domain", choices=("sms", "comments"), default="sms")
+    commands["serve"].add_argument("--port", type=int, default=8765)
+    return p
+
+
+def main(argv=None):
+    cli = parser()
+    args = cli.parse_args(argv)
+    cfg = config(args.config)
+    action = args.action
+    if action == "prepare":
+        from .data import prepare
+        prepare(args.cache, args.out, cfg)
+    elif action in ("vote", "govern"):
+        from .labels import govern, vote
+        (vote if action == "vote" else govern)(args, cfg)
+    elif action in ("preflight", "train", "mine"):
+        from .train import mine, preflight, train
+        if action in ("preflight", "train"):
+            if int(os.environ.get("WORLD_SIZE", "1")) != 1:
+                cli.error("Use a single training process per artifact")
+            if args.revision and not args.student:
+                cli.error("--revision requires --student")
+            if args.student:
+                cfg["student"] = dict(model=args.student, revision=args.revision or "main")
+            (preflight if action == "preflight" else train)(args, cfg)
+        else:
+            mine(args, cfg)
+    elif action in ("evaluate", "compare", "funnel"):
+        from .evaluate import compare, eval_report, funnel
+        if action == "funnel" and (args.latency_samples < 1 or (args.cny_per_hour is not None and
+                                   not 0 <= args.cny_per_hour < math.inf)):
+            cli.error("Use positive latency samples and a nonnegative finite price")
+        {"evaluate": eval_report, "compare": compare, "funnel": funnel}[action](args, cfg)
+    else:
+        from .model import Runtime
+        runtime = Runtime(args.model, args.precision)
+        if action == "predict":
+            print(json.dumps(runtime.decide(vars(args)), ensure_ascii=False, allow_nan=False))
+        else:
+            from ..decision.http_service import server
+            with server(runtime, args.port) as httpd:
+                print(f"Listening at http://127.0.0.1:{httpd.server_port}/decide", flush=True)
+                httpd.serve_forever()
+
+
+if __name__ == "__main__":
+    main()

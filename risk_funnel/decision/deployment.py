@@ -5,7 +5,6 @@ import shutil
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
-from http.server import BaseHTTPRequestHandler, HTTPServer
 from time import perf_counter
 
 import numpy as np
@@ -19,6 +18,7 @@ from ..expert import cpu_setup
 from ..io import read_json, write_json
 from .data import OPTIONS, ROUTES, SENDERS, VERSION, State
 from .evaluation import option_names, policy_probabilities, probabilities
+from .http_service import server
 from .model import Codec
 
 
@@ -104,32 +104,6 @@ class Runtime:
         return dict(risk=dict(zip(LABELS, map(float, p[:2]))), route=dict(zip(ROUTES, map(float, p[2:]))),
                     risk_label=LABELS[int(p[:2].argmax())], route_label=ROUTES[int(p[2:].argmax())],
                     policy_version=VERSION)
-
-
-def server(runtime, port):
-    class Handler(BaseHTTPRequestHandler):
-        def do_POST(self):
-            if self.path != "/decide":
-                self.send_error(404)
-                return
-            try:
-                length = int(self.headers.get("Content-Length", 0))
-                if not 0 < length <= 65536:
-                    raise ValueError("Invalid request size")
-                body = runtime.decide(json.loads(self.rfile.read(length)))
-                status = 200
-            except (ValueError, TypeError) as exc:
-                body, status = {"error": str(exc)}, 400
-            content = json.dumps(body, allow_nan=False).encode()
-            self.send_response(status)
-            self.send_header("Content-Type", "application/json")
-            self.send_header("Content-Length", str(len(content)))
-            self.end_headers()
-            self.wfile.write(content)
-
-        def log_message(self, *args):
-            pass
-    return HTTPServer(("127.0.0.1", port), Handler)
 
 
 def latency_stats(times):
