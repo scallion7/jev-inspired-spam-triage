@@ -1,0 +1,16 @@
+{
+  "adapter_grad_norm": 11.567000389099121,
+  "base": {
+    "model": "Qwen/Qwen3.5-9B",
+    "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a"
+  },
+  "cuda": "12.8",
+  "dataset_id": "28f3f03f84ebab4f8dc4312423201ef7a1561553ecc32ddae9fa92d972c7debe",
+  "device": "NVIDIA GeForce RTX 3090",
+  "head_grad_norm": 25.55022621154785,
+  "torch": "2.9.1+cu128",
+  "training_ids": [
+    "00176f719fde04250b37",
+    "005e30566b6fd0027257"
+  ]
+}

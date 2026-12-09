@@ -1,0 +1,62 @@
+{
+  "artifact_id": "827f98fdb96077ed28743ead45b401e62cbd11bae0dbf15e88869a91da979628",
+  "dataset_id": "28f3f03f84ebab4f8dc4312423201ef7a1561553ecc32ddae9fa92d972c7debe",
+  "decision": {
+    "any_record_flip": 0.02131782945736434,
+    "ece": 0.005077522495694855,
+    "flip": 0.01146640826873385,
+    "joint_accuracy": 0.9864341085271318,
+    "question_accuracy": 0.9874031007751938,
+    "records": 1032,
+    "risk_accuracy": 0.9864341085271318,
+    "risk_ece": 0.005676580774366176,
+    "risk_f1": 0.9465648854961832,
+    "route_accuracy": 0.9883720930232558,
+    "route_ece": 0.004478464217023222,
+    "route_macro_f1": 0.9687452671198217
+  },
+  "fp8_layers": 0,
+  "precision": "bf16",
+  "predictions_sha256": "43ba4c307774e7b362567438642eb5f6552279154ffaabc504a4770aac1d520a",
+  "risk_confusion": {
+    "accuracy": 0.9864341085271318,
+    "f1": 0.9465648854961832,
+    "fn": 12,
+    "fp": 2,
+    "n": 1032,
+    "positives": 136,
+    "precision": 0.9841269841269841,
+    "recall": 0.9117647058823529,
+    "tn": 894,
+    "tp": 124
+  },
+  "same_risk_with_rule": {
+    "any_record_flip": 0.018410852713178296,
+    "ece": 0.005539084519780136,
+    "flip": 0.011950904392764857,
+    "joint_accuracy": 0.9864341085271318,
+    "question_accuracy": 0.9869186046511628,
+    "records": 1032,
+    "risk_accuracy": 0.9864341085271318,
+    "risk_ece": 0.005676580774366176,
+    "risk_f1": 0.9465648854961832,
+    "route_accuracy": 0.9874031007751938,
+    "route_ece": 0.005401588265193878,
+    "route_macro_f1": 0.9675800204657407
+  },
+  "split": "test",
+  "word_with_rule": {
+    "any_record_flip": null,
+    "ece": 0.03699006063982915,
+    "flip": null,
+    "joint_accuracy": 0.9893410852713178,
+    "question_accuracy": 0.9898255813953488,
+    "records": 1032,
+    "risk_accuracy": 0.9893410852713178,
+    "risk_ece": 0.03937161305412404,
+    "risk_f1": 0.9591078066914498,
+    "route_accuracy": 0.9903100775193798,
+    "route_ece": 0.03460850822553469,
+    "route_macro_f1": 0.9745527100291166
+  }
+}

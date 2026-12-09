@@ -1,0 +1,20 @@
+id,question,reference,predicted,confidence,high_confidence,sender,text
+545038a1607dcaba20bd,route,quarantine,deliver,0.9901787755958026,True,unknown,"hello darling how are you today? i would love to have a chat, why dont you tell me what you look like and what you are in to sexy?"
+6d0325d78f9d93e1c638,risk,spam,ham,0.9846571112346939,True,blocked,"accordingly. i repeat, just text the word ok on your mobile phone and send"
+98f1c20d8f90b2e3643e,route,review,deliver,0.9820248464379331,True,saved,life has never been this much fun and great until you came in. you made it truly special for me. i won't forget you! enjoy @ one gbp/sms
+77220104cf1e5834dc73,route,review,deliver,0.9706222029009268,True,saved,"do you realize that in about numtoken years, we'll have thousands of old ladies running around with tattoos?"
+545038a1607dcaba20bd,risk,spam,ham,0.9701378744622003,True,unknown,"hello darling how are you today? i would love to have a chat, why dont you tell me what you look like and what you are in to sexy?"
+77220104cf1e5834dc73,risk,spam,ham,0.9622377851538333,True,saved,"do you realize that in about numtoken years, we'll have thousands of old ladies running around with tattoos?"
+9ed1b2584530cc7c860d,route,review,deliver,0.9594184800815434,True,saved,for sale - arsenal dartboard. good condition but no doubles or trebles!
+d01d805dbd64ce8507fe,risk,ham,spam,0.9591736885348054,True,unknown,total video converter free download type this in google search:)
+eb1cb2638729d18638fd,risk,ham,spam,0.9556047118983221,True,saved,it's é only moneytoken numtoken ard...é rest all ard moneytoken numtoken at least...which is é price numtoken é numtoken bedrm ( moneytoken numtoken )
+98f1c20d8f90b2e3643e,risk,spam,ham,0.9500144248100781,True,saved,life has never been this much fun and great until you came in. you made it truly special for me. i won't forget you! enjoy @ one gbp/sms
+9ed1b2584530cc7c860d,risk,spam,ham,0.9458546248542137,True,saved,for sale - arsenal dartboard. good condition but no doubles or trebles!
+d01d805dbd64ce8507fe,route,deliver,quarantine,0.9420963863672671,True,unknown,total video converter free download type this in google search:)
+eb1cb2638729d18638fd,route,deliver,review,0.9258629857989408,True,saved,it's é only moneytoken numtoken ard...é rest all ard moneytoken numtoken at least...which is é price numtoken é numtoken bedrm ( moneytoken numtoken )
+43acbed1f76dd5213e46,risk,ham,spam,0.8376363218905939,False,unknown,hcl chennai requires freshers for voice process.excellent english needed.salary upto <#> .call ms.suman <#> for telephonic interview -via urltoken
+43acbed1f76dd5213e46,route,deliver,quarantine,0.8006549461071891,False,unknown,hcl chennai requires freshers for voice process.excellent english needed.salary upto <#> .call ms.suman <#> for telephonic interview -via urltoken
+07179ffc39ec213c5dfd,route,review,deliver,0.7583622808352822,False,saved,burger king - wanna play footy at a top stadium? get numtoken burger king before numtoken st sept and go large or super with coca-cola and walk out a winner
+593175e8c6bae7ab9089,risk,ham,spam,0.6185949072842919,False,unknown,do you know what mallika sherawat did yesterday? find out now @ <url>
+593175e8c6bae7ab9089,route,deliver,quarantine,0.5699974528716816,False,unknown,do you know what mallika sherawat did yesterday? find out now @ <url>
+078cc985a1565f81ecc1,risk,spam,ham,0.5176024415303956,False,unknown,this msg is for your mobile content order it has been resent as previous attempt failed due to network error queries to emailtoken

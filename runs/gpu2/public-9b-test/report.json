@@ -1,0 +1,62 @@
+{
+  "artifact_id": "6e50d25e602b5f7043638404c09126113cbb10dd4a4a72371de11ed436533e48",
+  "dataset_id": "28f3f03f84ebab4f8dc4312423201ef7a1561553ecc32ddae9fa92d972c7debe",
+  "decision": {
+    "any_record_flip": 0.001937984496124031,
+    "ece": 0.0017774726355683128,
+    "flip": 0.0008074935400516795,
+    "joint_accuracy": 0.9922480620155039,
+    "question_accuracy": 0.9927325581395349,
+    "records": 1032,
+    "risk_accuracy": 0.9922480620155039,
+    "risk_ece": 0.001804455125470747,
+    "risk_f1": 0.9703703703703703,
+    "route_accuracy": 0.9932170542635659,
+    "route_ece": 0.0021990478083890406,
+    "route_macro_f1": 0.984901710632108
+  },
+  "fp8_layers": 0,
+  "precision": "bf16",
+  "predictions_sha256": "dc8225000a4ce0ebd4fb18f019db1d40ef84cd653ff213cb059f2cd490618e9e",
+  "risk_confusion": {
+    "accuracy": 0.9922480620155039,
+    "f1": 0.9703703703703703,
+    "fn": 5,
+    "fp": 3,
+    "n": 1032,
+    "positives": 136,
+    "precision": 0.9776119402985075,
+    "recall": 0.9632352941176471,
+    "tn": 893,
+    "tp": 131
+  },
+  "same_risk_with_rule": {
+    "any_record_flip": 0.001937984496124031,
+    "ece": 0.0017431426963583187,
+    "flip": 0.0012919896640826874,
+    "joint_accuracy": 0.9922480620155039,
+    "question_accuracy": 0.9927325581395349,
+    "records": 1032,
+    "risk_accuracy": 0.9922480620155039,
+    "risk_ece": 0.001804455125470747,
+    "risk_f1": 0.9703703703703703,
+    "route_accuracy": 0.9932170542635659,
+    "route_ece": 0.0019330755714057808,
+    "route_macro_f1": 0.984901710632108
+  },
+  "split": "test",
+  "word_with_rule": {
+    "any_record_flip": null,
+    "ece": 0.03699006063982915,
+    "flip": null,
+    "joint_accuracy": 0.9893410852713178,
+    "question_accuracy": 0.9898255813953488,
+    "records": 1032,
+    "risk_accuracy": 0.9893410852713178,
+    "risk_ece": 0.03937161305412404,
+    "risk_f1": 0.9591078066914498,
+    "route_accuracy": 0.9903100775193798,
+    "route_ece": 0.03460850822553469,
+    "route_macro_f1": 0.9745527100291166
+  }
+}

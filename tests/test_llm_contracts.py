@@ -1,10 +1,18 @@
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest.mock import Mock
 
 import numpy as np
 
-from risk_funnel.decision.data import OPTIONS, PERMUTATIONS, STANDARD
+from risk_funnel.decision.data import OPTIONS, PERMUTATIONS, STANDARD, VERSION
+from risk_funnel.decision.evaluation import write_jsonl
+from risk_funnel.decision.revision_data import fingerprint
+from risk_funnel.io import write_json
+from risk_funnel.llm.__main__ import main
+from risk_funnel.llm.data import Dataset, digest
+from risk_funnel.llm.labels import load_ledger
 from risk_funnel.llm.evaluate import cascade, evaluation_domain
 from risk_funnel.llm.prompt import Codec
 
@@ -17,6 +25,49 @@ class CharacterTokenizer:
 
 
 class LlmContracts(unittest.TestCase):
+    def test_govern_rejects_unstable_consensus_only_in_strict_mode(self):
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            names = ("stable", "teacher_flip", "reviewer_flip", "tie")
+            parts = {}
+            for split, ids in (("train", names[:3]), ("feedback", names[3:])):
+                file = root / f"{split}.jsonl"
+                write_jsonl(file, [dict(id=k, text=k, target=[0, 0]) for k in ids])
+                parts[split] = dict(count=len(ids), sha256=fingerprint(file))
+            meta = dict(policy=VERSION, splits=parts)
+            dataset_id = digest(meta)
+            write_json(root / "manifest.json", dict(meta, dataset_id=dataset_id))
+            for role in ("teacher", "reviewer"):
+                folder = root / role
+                folder.mkdir()
+                ballots = []
+                for k in names:
+                    a = .45 if k == f"{role}_flip" else .5 if k == "tie" else .8
+                    ballots.append(dict(id=k, spam_ab=a, spam_ba=1., spam=(a+1)/2))
+                file = folder / "votes.jsonl"
+                write_jsonl(file, ballots)
+                manifest = dict(role=role, base=role, dataset_id=dataset_id, rows=len(names),
+                                sha256=fingerprint(file))
+                write_json(folder / "manifest.json", manifest)
+            common = ["govern", "--data", str(root), "--teacher", str(root/"teacher"),
+                      "--reviewer", str(root/"reviewer")]
+            main(common + ["--out", str(root/"mean")])
+            main(common + ["--out", str(root/"strict"), "--require-order-agreement"])
+            data = Dataset(root)
+            default, default_id = load_ledger(root/"mean", data)
+            strict, strict_id = load_ledger(root/"strict", data)
+            self.assertNotEqual(default_id, strict_id)
+            self.assertTrue(all(r["final_label"] == "spam" for r in default.values()))
+            self.assertEqual(strict["stable"]["final_label"], "spam")
+            for k in names[1:]:
+                self.assertEqual((strict[k]["status"], strict[k]["flag"], strict[k]["final_label"]),
+                                 ("pending", "order_unstable", ""))
+            ballots[0]["spam"] = .75
+            write_jsonl(file, ballots)
+            write_json(folder / "manifest.json", dict(manifest, sha256=fingerprint(file)))
+            with self.assertRaisesRegex(ValueError, "order scores"):
+                main(common + ["--out", str(root/"invalid"), "--require-order-agreement"])
+
     def test_truncation_keeps_all_criteria_and_semantic_readouts_after_permutation(self):
         codec = Codec(CharacterTokenizer(), 1)
         row = dict(sender="unknown", text="first" + "x" * 500 + "last")

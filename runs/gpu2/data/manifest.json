@@ -1,0 +1,61 @@
+{
+  "comments": {
+    "clean_rows": 1682,
+    "conflict_rows": 0,
+    "duplicate_rows": 266,
+    "excluded_sms_overlap": 3,
+    "families": 1607,
+    "held_out": 1679,
+    "invalid_rows": 8,
+    "multi_message_families": 48,
+    "raw_rows": 1956
+  },
+  "comments_archive": "bd6182891adb3cfc8334b82c062176dfbebc563bf0ba07e31c2645f916865a0a",
+  "dataset_id": "28f3f03f84ebab4f8dc4312423201ef7a1561553ecc32ddae9fa92d972c7debe",
+  "policy": "sms-routing-v1",
+  "seed": 42,
+  "sms": {
+    "clean_rows": 5132,
+    "conflict_rows": 0,
+    "duplicate_rows": 440,
+    "families": 5028,
+    "invalid_rows": 2,
+    "multi_message_families": 82,
+    "raw_rows": 5574
+  },
+  "sms_archive": "1587ea43e58e82b14ff1f5425c88e17f8496bfcdb67a583dbff9eefaf9963ce3",
+  "splits": {
+    "external": {
+      "count": 1679,
+      "sha256": "5dd6b9fcde524eedd0b58a2a84ffac24e70568662e251eb02d9f5375c295fb3a"
+    },
+    "feedback": {
+      "count": 508,
+      "sha256": "593e1356562471b4c1c7bd37a1e68ef15b0a533a31a48d08459c90c72aec0add"
+    },
+    "test": {
+      "count": 1032,
+      "sha256": "9a643ada379ab12c104300571b28dc1396df5bceddfc0de475376369a78a5f5c"
+    },
+    "train": {
+      "count": 3079,
+      "sha256": "943e1ed10b80e7c4fc78f777aa3fc10d3c3abacef080158f1b5e8ea08625dca1"
+    },
+    "validation": {
+      "count": 513,
+      "sha256": "243872df65875c6c1943046a43f67551551974a9136a5244a809877989b403e4"
+    },
+    "video_calibration": {
+      "count": 302,
+      "sha256": "7cc1dd7a8b8f0fead3e999cb2d00b30ee5a8ff82d91d0865dd1084af1437ed1b"
+    },
+    "video_holdout": {
+      "count": 716,
+      "sha256": "c4c1a82cf832106e1e514332486b04c022453838e5862d7eb73580212f7aab68"
+    },
+    "video_support": {
+      "count": 256,
+      "sha256": "08c0c7257765eb9574f1b3323a72c0994e548df5711218e0fdcc8dacca03e073"
+    }
+  }
+}

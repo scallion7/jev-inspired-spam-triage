@@ -1,0 +1,190 @@
+The fast path is not available because one of the required library is not installed. Falling back to torch implementation. To install follow https://github.com/fla-org/flash-linear-attention#installation and https://github.com/Dao-AILab/causal-conv1d
+9B preflight seconds 14.19 peak allocated GiB 15.043
+2026-12-08T21:26:10+08:00 starting public-9b train --data /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/data --out /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/public-9b --public-labels
+The fast path is not available because one of the required library is not installed. Falling back to torch implementation. To install follow https://github.com/fla-org/flash-linear-attention#installation and https://github.com/Dao-AILab/causal-conv1d
+2026-12-08T21:26:35+08:00 optimizer step 1 elapsed_seconds 23.4 peak_allocated_GiB 15.212
+2026-12-08T21:27:23+08:00 optimizer step 5 elapsed_seconds 71.6 peak_allocated_GiB 15.3
+2026-12-08T21:31:33+08:00 optimizer step 25 elapsed_seconds 320.8 peak_allocated_GiB 15.526
+2026-12-08T21:36:32+08:00 optimizer step 50 elapsed_seconds 620.1 peak_allocated_GiB 15.526
+2026-12-08T21:41:44+08:00 optimizer step 75 elapsed_seconds 932.2 peak_allocated_GiB 15.526
+2026-12-08T21:46:47+08:00 optimizer step 100 elapsed_seconds 1235.0 peak_allocated_GiB 15.558
+2026-12-08T21:52:11+08:00 optimizer step 125 elapsed_seconds 1559.2 peak_allocated_GiB 15.558
+2026-12-08T21:57:18+08:00 optimizer step 150 elapsed_seconds 1866.3 peak_allocated_GiB 15.558
+2026-12-08T22:02:15+08:00 optimizer step 175 elapsed_seconds 2163.3 peak_allocated_GiB 15.558
+epoch 1  loss 0.1386  validation joint accuracy 0.9903
+2026-12-08T22:07:55+08:00 optimizer step 200 elapsed_seconds 2503.0 peak_allocated_GiB 15.627
+2026-12-08T22:12:58+08:00 optimizer step 225 elapsed_seconds 2806.6 peak_allocated_GiB 15.627
+2026-12-08T22:17:50+08:00 optimizer step 250 elapsed_seconds 3097.8 peak_allocated_GiB 15.631
+2026-12-08T22:22:51+08:00 optimizer step 275 elapsed_seconds 3399.1 peak_allocated_GiB 15.631
+2026-12-08T22:27:59+08:00 optimizer step 300 elapsed_seconds 3706.9 peak_allocated_GiB 15.631
+2026-12-08T22:33:11+08:00 optimizer step 325 elapsed_seconds 4018.9 peak_allocated_GiB 15.631
+2026-12-08T22:38:17+08:00 optimizer step 350 elapsed_seconds 4325.3 peak_allocated_GiB 15.631
+2026-12-08T22:43:18+08:00 optimizer step 375 elapsed_seconds 4626.6 peak_allocated_GiB 15.631
+epoch 2  loss 0.0385  validation joint accuracy 0.9922
+2026-12-08T22:49:07+08:00 optimizer step 400 elapsed_seconds 4974.8 peak_allocated_GiB 15.631
+2026-12-08T22:54:12+08:00 optimizer step 425 elapsed_seconds 5280.4 peak_allocated_GiB 15.631
+2026-12-08T22:59:17+08:00 optimizer step 450 elapsed_seconds 5585.4 peak_allocated_GiB 15.631
+2026-12-08T23:04:12+08:00 optimizer step 475 elapsed_seconds 5880.5 peak_allocated_GiB 15.631
+2026-12-08T23:09:09+08:00 optimizer step 500 elapsed_seconds 6177.0 peak_allocated_GiB 15.631
+2026-12-08T23:13:58+08:00 optimizer step 525 elapsed_seconds 6466.0 peak_allocated_GiB 15.631
+2026-12-08T23:18:55+08:00 optimizer step 550 elapsed_seconds 6763.3 peak_allocated_GiB 15.631
+2026-12-08T23:23:41+08:00 optimizer step 575 elapsed_seconds 7049.4 peak_allocated_GiB 15.631
+epoch 3  loss 0.0188  validation joint accuracy 0.9922
+2026-12-08T23:25:51+08:00 finished train elapsed_seconds 7179.0 peak_allocated_GiB 15.631
+2026-12-08T23:25:52+08:00 starting reviewer vote --data /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/data --out /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/reviewer --role reviewer
+reviewer: 256/3587 ballots
+reviewer: 512/3587 ballots
+reviewer: 768/3587 ballots
+reviewer: 1024/3587 ballots
+reviewer: 1280/3587 ballots
+reviewer: 1536/3587 ballots
+reviewer: 1792/3587 ballots
+reviewer: 2048/3587 ballots
+reviewer: 2304/3587 ballots
+reviewer: 2560/3587 ballots
+reviewer: 2816/3587 ballots
+reviewer: 3072/3587 ballots
+reviewer: 3328/3587 ballots
+reviewer: 3584/3587 ballots
+reviewer: 3587/3587 ballots
+2026-12-08T23:29:53+08:00 finished vote elapsed_seconds 239.4 peak_allocated_GiB 5.763
+2026-12-08T23:29:54+08:00 starting public-9b-test evaluate --data /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/data --out /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/public-9b-test --model /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/public-9b --split test
+The fast path is not available because one of the required library is not installed. Falling back to torch implementation. To install follow https://github.com/fla-org/flash-linear-attention#installation and https://github.com/Dao-AILab/causal-conv1d
+2026-12-08T23:35:47+08:00 finished evaluate elapsed_seconds 351.7 peak_allocated_GiB 15.078
+2026-12-08T23:35:48+08:00 starting public-9b-video_holdout evaluate --data /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/data --out /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/public-9b-video_holdout --model /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/public-9b --split video_holdout
+The fast path is not available because one of the required library is not installed. Falling back to torch implementation. To install follow https://github.com/fla-org/flash-linear-attention#installation and https://github.com/Dao-AILab/causal-conv1d
+2026-12-08T23:40:29+08:00 finished evaluate elapsed_seconds 279.9 peak_allocated_GiB 15.135
+2026-12-08T23:40:30+08:00 starting public-9b-external evaluate --data /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/data --out /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/public-9b-external --model /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/public-9b --split external
+The fast path is not available because one of the required library is not installed. Falling back to torch implementation. To install follow https://github.com/fla-org/flash-linear-attention#installation and https://github.com/Dao-AILab/causal-conv1d
+2026-12-08T23:50:47+08:00 finished evaluate elapsed_seconds 616.3 peak_allocated_GiB 15.135
+2026-12-08T23:50:48+08:00 starting public-9b-funnel funnel --data /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/data --out /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/public-9b-funnel --model /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/public-9b
+The fast path is not available because one of the required library is not installed. Falling back to torch implementation. To install follow https://github.com/fla-org/flash-linear-attention#installation and https://github.com/Dao-AILab/causal-conv1d
+2026-12-08T23:59:18+08:00 finished funnel elapsed_seconds 508.4 peak_allocated_GiB 14.85
+2026-12-08T23:59:19+08:00 starting public-4b train --data /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/data --out /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/public-4b --public-labels --student Qwen/Qwen3.5-4B --revision 851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a
+The fast path is not available because one of the required library is not installed. Falling back to torch implementation. To install follow https://github.com/fla-org/flash-linear-attention#installation and https://github.com/Dao-AILab/causal-conv1d
+2026-12-08T23:59:40+08:00 optimizer step 1 elapsed_seconds 19.5 peak_allocated_GiB 8.291
+2026-12-09T00:00:31+08:00 optimizer step 5 elapsed_seconds 70.9 peak_allocated_GiB 8.369
+2026-12-09T00:04:26+08:00 optimizer step 25 elapsed_seconds 305.6 peak_allocated_GiB 8.562
+2026-12-09T00:09:25+08:00 optimizer step 50 elapsed_seconds 604.2 peak_allocated_GiB 8.562
+2026-12-09T00:14:04+08:00 optimizer step 75 elapsed_seconds 883.5 peak_allocated_GiB 8.562
+2026-12-09T00:18:46+08:00 optimizer step 100 elapsed_seconds 1165.3 peak_allocated_GiB 8.591
+2026-12-09T00:23:39+08:00 optimizer step 125 elapsed_seconds 1458.6 peak_allocated_GiB 8.591
+2026-12-09T00:28:57+08:00 optimizer step 150 elapsed_seconds 1777.1 peak_allocated_GiB 8.591
+2026-12-09T00:34:03+08:00 optimizer step 175 elapsed_seconds 2083.0 peak_allocated_GiB 8.591
+epoch 1  loss 0.1403  validation joint accuracy 0.9864
+2026-12-09T00:39:38+08:00 optimizer step 200 elapsed_seconds 2417.5 peak_allocated_GiB 8.652
+2026-12-09T00:44:29+08:00 optimizer step 225 elapsed_seconds 2708.7 peak_allocated_GiB 8.652
+2026-12-09T00:49:29+08:00 optimizer step 250 elapsed_seconds 3009.0 peak_allocated_GiB 8.652
+2026-12-09T00:54:35+08:00 optimizer step 275 elapsed_seconds 3314.1 peak_allocated_GiB 8.652
+2026-12-09T00:59:32+08:00 optimizer step 300 elapsed_seconds 3611.8 peak_allocated_GiB 8.652
+2026-12-09T01:04:26+08:00 optimizer step 325 elapsed_seconds 3905.9 peak_allocated_GiB 8.652
+2026-12-09T01:09:13+08:00 optimizer step 350 elapsed_seconds 4192.3 peak_allocated_GiB 8.652
+2026-12-09T01:13:53+08:00 optimizer step 375 elapsed_seconds 4473.0 peak_allocated_GiB 8.652
+epoch 2  loss 0.0448  validation joint accuracy 0.9922
+2026-12-09T01:19:17+08:00 optimizer step 400 elapsed_seconds 4797.0 peak_allocated_GiB 8.652
+2026-12-09T01:24:12+08:00 optimizer step 425 elapsed_seconds 5092.0 peak_allocated_GiB 8.652
+2026-12-09T01:29:19+08:00 optimizer step 450 elapsed_seconds 5398.3 peak_allocated_GiB 8.652
+2026-12-09T01:34:24+08:00 optimizer step 475 elapsed_seconds 5703.9 peak_allocated_GiB 8.652
+2026-12-09T01:39:36+08:00 optimizer step 500 elapsed_seconds 6015.6 peak_allocated_GiB 8.652
+2026-12-09T01:44:21+08:00 optimizer step 525 elapsed_seconds 6301.0 peak_allocated_GiB 8.652
+2026-12-09T01:48:56+08:00 optimizer step 550 elapsed_seconds 6575.7 peak_allocated_GiB 8.652
+2026-12-09T01:53:53+08:00 optimizer step 575 elapsed_seconds 6872.5 peak_allocated_GiB 8.652
+epoch 3  loss 0.0293  validation joint accuracy 0.9903
+2026-12-09T01:55:41+08:00 finished train elapsed_seconds 6981.0 peak_allocated_GiB 8.652
+2026-12-09T01:55:42+08:00 starting public-4b-test evaluate --data /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/data --out /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/public-4b-test --model /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/public-4b --split test
+The fast path is not available because one of the required library is not installed. Falling back to torch implementation. To install follow https://github.com/fla-org/flash-linear-attention#installation and https://github.com/Dao-AILab/causal-conv1d
+2026-12-09T02:00:10+08:00 finished evaluate elapsed_seconds 266.6 peak_allocated_GiB 8.205
+2026-12-09T02:00:11+08:00 starting public-4b-video_holdout evaluate --data /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/data --out /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/public-4b-video_holdout --model /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/public-4b --split video_holdout
+The fast path is not available because one of the required library is not installed. Falling back to torch implementation. To install follow https://github.com/fla-org/flash-linear-attention#installation and https://github.com/Dao-AILab/causal-conv1d
+2026-12-09T02:03:46+08:00 finished evaluate elapsed_seconds 213.2 peak_allocated_GiB 8.264
+2026-12-09T02:03:47+08:00 starting public-4b-vs-9b-test compare --data /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/data --out /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/public-4b-vs-9b-test --split test --left /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/public-4b-test --right /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/public-9b-test
+2026-12-09T02:03:50+08:00 finished compare elapsed_seconds 1.3 peak_allocated_GiB 0.0
+2026-12-09T02:03:50+08:00 starting public-4b-vs-9b-video_holdout compare --data /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/data --out /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/public-4b-vs-9b-video_holdout --split video_holdout --left /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/public-4b-video_holdout --right /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/public-9b-video_holdout
+2026-12-09T02:03:53+08:00 finished compare elapsed_seconds 1.3 peak_allocated_GiB 0.0
+2026-12-09T02:03:53+08:00 starting public-2b train --data /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/data --out /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/public-2b --public-labels --student Qwen/Qwen3.5-2B --revision 15852e8c16360a2fea060d615a32b45270f8a8fc
+The fast path is not available because one of the required library is not installed. Falling back to torch implementation. To install follow https://github.com/fla-org/flash-linear-attention#installation and https://github.com/Dao-AILab/causal-conv1d
+2026-12-09T02:04:10+08:00 optimizer step 1 elapsed_seconds 15.4 peak_allocated_GiB 3.727
+2026-12-09T02:04:44+08:00 optimizer step 5 elapsed_seconds 49.6 peak_allocated_GiB 3.76
+2026-12-09T02:07:27+08:00 optimizer step 25 elapsed_seconds 212.6 peak_allocated_GiB 3.867
+2026-12-09T02:11:04+08:00 optimizer step 50 elapsed_seconds 429.8 peak_allocated_GiB 3.867
+2026-12-09T02:14:42+08:00 optimizer step 75 elapsed_seconds 647.1 peak_allocated_GiB 3.867
+2026-12-09T02:18:09+08:00 optimizer step 100 elapsed_seconds 854.1 peak_allocated_GiB 3.88
+2026-12-09T02:21:40+08:00 optimizer step 125 elapsed_seconds 1065.9 peak_allocated_GiB 3.88
+2026-12-09T02:25:12+08:00 optimizer step 150 elapsed_seconds 1277.0 peak_allocated_GiB 3.88
+2026-12-09T02:28:46+08:00 optimizer step 175 elapsed_seconds 1491.3 peak_allocated_GiB 3.88
+epoch 1  loss 0.1280  validation joint accuracy 0.9844
+2026-12-09T02:32:36+08:00 optimizer step 200 elapsed_seconds 1721.7 peak_allocated_GiB 3.912
+2026-12-09T02:35:59+08:00 optimizer step 225 elapsed_seconds 1924.5 peak_allocated_GiB 3.912
+2026-12-09T02:39:32+08:00 optimizer step 250 elapsed_seconds 2137.5 peak_allocated_GiB 3.912
+2026-12-09T02:43:02+08:00 optimizer step 275 elapsed_seconds 2347.3 peak_allocated_GiB 3.912
+2026-12-09T02:46:36+08:00 optimizer step 300 elapsed_seconds 2561.9 peak_allocated_GiB 3.912
+2026-12-09T02:50:06+08:00 optimizer step 325 elapsed_seconds 2771.1 peak_allocated_GiB 3.912
+2026-12-09T02:53:33+08:00 optimizer step 350 elapsed_seconds 2978.0 peak_allocated_GiB 3.912
+2026-12-09T02:56:53+08:00 optimizer step 375 elapsed_seconds 3178.3 peak_allocated_GiB 3.912
+epoch 2  loss 0.0417  validation joint accuracy 0.9922
+2026-12-09T03:00:41+08:00 optimizer step 400 elapsed_seconds 3406.9 peak_allocated_GiB 3.912
+2026-12-09T03:04:12+08:00 optimizer step 425 elapsed_seconds 3617.7 peak_allocated_GiB 3.912
+2026-12-09T03:07:41+08:00 optimizer step 450 elapsed_seconds 3826.1 peak_allocated_GiB 3.912
+2026-12-09T03:11:09+08:00 optimizer step 475 elapsed_seconds 4034.2 peak_allocated_GiB 3.912
+2026-12-09T03:14:40+08:00 optimizer step 500 elapsed_seconds 4245.1 peak_allocated_GiB 3.912
+2026-12-09T03:18:05+08:00 optimizer step 525 elapsed_seconds 4450.8 peak_allocated_GiB 3.912
+2026-12-09T03:21:40+08:00 optimizer step 550 elapsed_seconds 4665.0 peak_allocated_GiB 3.912
+2026-12-09T03:25:03+08:00 optimizer step 575 elapsed_seconds 4868.4 peak_allocated_GiB 3.912
+epoch 3  loss 0.0236  validation joint accuracy 0.9922
+2026-12-09T03:26:15+08:00 finished train elapsed_seconds 4940.1 peak_allocated_GiB 3.912
+2026-12-09T03:26:16+08:00 starting public-2b-test evaluate --data /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/data --out /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/public-2b-test --model /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/public-2b --split test
+The fast path is not available because one of the required library is not installed. Falling back to torch implementation. To install follow https://github.com/fla-org/flash-linear-attention#installation and https://github.com/Dao-AILab/causal-conv1d
+2026-12-09T03:29:24+08:00 finished evaluate elapsed_seconds 187.1 peak_allocated_GiB 3.651
+2026-12-09T03:29:25+08:00 starting public-2b-video_holdout evaluate --data /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/data --out /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/public-2b-video_holdout --model /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/public-2b --split video_holdout
+The fast path is not available because one of the required library is not installed. Falling back to torch implementation. To install follow https://github.com/fla-org/flash-linear-attention#installation and https://github.com/Dao-AILab/causal-conv1d
+2026-12-09T03:31:41+08:00 finished evaluate elapsed_seconds 135.1 peak_allocated_GiB 3.68
+2026-12-09T03:31:43+08:00 starting public-2b-vs-9b-test compare --data /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/data --out /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/public-2b-vs-9b-test --split test --left /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/public-2b-test --right /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/public-9b-test
+2026-12-09T03:31:45+08:00 finished compare elapsed_seconds 1.3 peak_allocated_GiB 0.0
+2026-12-09T03:31:46+08:00 starting public-2b-vs-9b-video_holdout compare --data /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/data --out /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/public-2b-vs-9b-video_holdout --split video_holdout --left /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/public-2b-video_holdout --right /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/public-9b-video_holdout
+2026-12-09T03:31:48+08:00 finished compare elapsed_seconds 1.2 peak_allocated_GiB 0.0
+2026-12-09T03:31:49+08:00 queue finished failed stages []
+2026-12-09T18:06:50+08:00 starting public-9b-adapted train --data /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/data --out /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/public-9b-adapted --public-labels --adapt-comments
+The fast path is not available because one of the required library is not installed. Falling back to torch implementation. To install follow https://github.com/fla-org/flash-linear-attention#installation and https://github.com/Dao-AILab/causal-conv1d
+2026-12-09T18:07:16+08:00 optimizer step 1 elapsed_seconds 24.5 peak_allocated_GiB 15.223
+2026-12-09T18:08:04+08:00 optimizer step 5 elapsed_seconds 72.9 peak_allocated_GiB 15.326
+2026-12-09T18:11:59+08:00 optimizer step 25 elapsed_seconds 307.4 peak_allocated_GiB 15.403
+2026-12-09T18:16:37+08:00 optimizer step 50 elapsed_seconds 585.9 peak_allocated_GiB 15.493
+2026-12-09T18:21:38+08:00 optimizer step 75 elapsed_seconds 886.2 peak_allocated_GiB 15.562
+2026-12-09T18:26:30+08:00 optimizer step 100 elapsed_seconds 1178.8 peak_allocated_GiB 15.562
+2026-12-09T18:31:31+08:00 optimizer step 125 elapsed_seconds 1479.4 peak_allocated_GiB 15.562
+2026-12-09T18:36:28+08:00 optimizer step 150 elapsed_seconds 1776.8 peak_allocated_GiB 15.562
+2026-12-09T18:41:27+08:00 optimizer step 175 elapsed_seconds 2075.4 peak_allocated_GiB 15.562
+2026-12-09T18:46:31+08:00 optimizer step 200 elapsed_seconds 2379.5 peak_allocated_GiB 15.562
+epoch 1  loss 0.1456  validation joint accuracy 0.9942
+2026-12-09T18:52:00+08:00 optimizer step 225 elapsed_seconds 2708.1 peak_allocated_GiB 15.63
+2026-12-09T18:57:02+08:00 optimizer step 250 elapsed_seconds 3010.7 peak_allocated_GiB 15.63
+2026-12-09T19:01:51+08:00 optimizer step 275 elapsed_seconds 3300.0 peak_allocated_GiB 15.63
+2026-12-09T19:06:59+08:00 optimizer step 300 elapsed_seconds 3607.5 peak_allocated_GiB 15.63
+2026-12-09T19:11:57+08:00 optimizer step 325 elapsed_seconds 3905.9 peak_allocated_GiB 15.63
+2026-12-09T19:16:58+08:00 optimizer step 350 elapsed_seconds 4206.2 peak_allocated_GiB 15.63
+2026-12-09T19:21:55+08:00 optimizer step 375 elapsed_seconds 4503.9 peak_allocated_GiB 15.63
+2026-12-09T19:26:56+08:00 optimizer step 400 elapsed_seconds 4804.1 peak_allocated_GiB 15.63
+epoch 2  loss 0.0363  validation joint accuracy 0.9922
+2026-12-09T19:32:25+08:00 optimizer step 425 elapsed_seconds 5133.2 peak_allocated_GiB 15.63
+2026-12-09T19:37:21+08:00 optimizer step 450 elapsed_seconds 5429.3 peak_allocated_GiB 15.63
+2026-12-09T19:42:04+08:00 optimizer step 475 elapsed_seconds 5712.7 peak_allocated_GiB 15.63
+2026-12-09T19:47:10+08:00 optimizer step 500 elapsed_seconds 6018.6 peak_allocated_GiB 15.63
+2026-12-09T19:52:04+08:00 optimizer step 525 elapsed_seconds 6312.6 peak_allocated_GiB 15.63
+2026-12-09T19:57:31+08:00 optimizer step 550 elapsed_seconds 6639.6 peak_allocated_GiB 15.63
+2026-12-09T20:02:15+08:00 optimizer step 575 elapsed_seconds 6923.3 peak_allocated_GiB 15.63
+2026-12-09T20:07:08+08:00 optimizer step 600 elapsed_seconds 7216.7 peak_allocated_GiB 15.63
+2026-12-09T20:12:19+08:00 optimizer step 625 elapsed_seconds 7527.8 peak_allocated_GiB 15.63
+epoch 3  loss 0.0246  validation joint accuracy 0.9922
+2026-12-09T20:14:26+08:00 finished train elapsed_seconds 7654.3 peak_allocated_GiB 15.63
+2026-12-09T20:14:27+08:00 starting public-9b-adapted-video_holdout evaluate --data /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/data --out /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/public-9b-adapted-video_holdout --model /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/public-9b-adapted --split video_holdout
+The fast path is not available because one of the required library is not installed. Falling back to torch implementation. To install follow https://github.com/fla-org/flash-linear-attention#installation and https://github.com/Dao-AILab/causal-conv1d
+2026-12-09T20:18:41+08:00 finished evaluate elapsed_seconds 253.0 peak_allocated_GiB 15.135
+2026-12-09T20:18:42+08:00 starting public-9b-adapted-delta-video_holdout compare --data /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/data --out /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/public-9b-adapted-delta-video_holdout --split video_holdout --left /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/public-9b-video_holdout --right /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/public-9b-adapted-video_holdout
+2026-12-09T20:18:45+08:00 finished compare elapsed_seconds 1.3 peak_allocated_GiB 0.0
+2026-12-09T20:18:45+08:00 starting public-9b-adapted-test evaluate --data /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/data --out /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/public-9b-adapted-test --model /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/public-9b-adapted --split test
+The fast path is not available because one of the required library is not installed. Falling back to torch implementation. To install follow https://github.com/fla-org/flash-linear-attention#installation and https://github.com/Dao-AILab/causal-conv1d
+2026-12-09T20:24:11+08:00 finished evaluate elapsed_seconds 324.7 peak_allocated_GiB 15.078
+2026-12-09T20:24:13+08:00 starting public-9b-adapted-delta-test compare --data /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/data --out /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/public-9b-adapted-delta-test --split test --left /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/public-9b-test --right /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/public-9b-adapted-test
+2026-12-09T20:24:18+08:00 finished compare elapsed_seconds 3.5 peak_allocated_GiB 0.0
+2026-12-09T20:24:18+08:00 9B adaptation finished failed stages []
+2026-12-09T20:24:26+08:00 Adaptation predictions, comparisons and training provenance verified; updated reports/reviewer-audit/REPORT.md

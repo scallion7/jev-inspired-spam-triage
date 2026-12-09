@@ -1,0 +1,62 @@
+{
+  "artifact_id": "6e50d25e602b5f7043638404c09126113cbb10dd4a4a72371de11ed436533e48",
+  "dataset_id": "28f3f03f84ebab4f8dc4312423201ef7a1561553ecc32ddae9fa92d972c7debe",
+  "decision": {
+    "any_record_flip": 0.06491959499702203,
+    "ece": 0.27175008013066454,
+    "flip": 0.03087155052610681,
+    "joint_accuracy": 0.6777843954734961,
+    "question_accuracy": 0.6965455628350209,
+    "records": 1679,
+    "risk_accuracy": 0.6813579511614056,
+    "risk_ece": 0.2812393861260437,
+    "risk_f1": 0.48705656759348037,
+    "route_accuracy": 0.711733174508636,
+    "route_ece": 0.2633610156428617,
+    "route_macro_f1": 0.6298119603261964
+  },
+  "fp8_layers": 0,
+  "precision": "bf16",
+  "predictions_sha256": "3642dce3bac373bea2bec8fb7449cb45841543602776a5c401595fa2f22bdfd3",
+  "risk_confusion": {
+    "accuracy": 0.6813579511614056,
+    "f1": 0.48705656759348037,
+    "fn": 530,
+    "fp": 5,
+    "n": 1679,
+    "positives": 784,
+    "precision": 0.9806949806949807,
+    "recall": 0.3239795918367347,
+    "tn": 890,
+    "tp": 254
+  },
+  "same_risk_with_rule": {
+    "any_record_flip": 0.054198927933293624,
+    "ece": 0.2731849262127964,
+    "flip": 0.03355171729203891,
+    "joint_accuracy": 0.6813579511614056,
+    "question_accuracy": 0.6920786182251341,
+    "records": 1679,
+    "risk_accuracy": 0.6813579511614056,
+    "risk_ece": 0.2812393861260437,
+    "risk_f1": 0.48705656759348037,
+    "route_accuracy": 0.7027992852888624,
+    "route_ece": 0.26513046629954923,
+    "route_macro_f1": 0.6206268027989671
+  },
+  "split": "external",
+  "word_with_rule": {
+    "any_record_flip": null,
+    "ece": 0.31841166107257224,
+    "flip": null,
+    "joint_accuracy": 0.5568790946992257,
+    "question_accuracy": 0.5756402620607505,
+    "records": 1679,
+    "risk_accuracy": 0.5568790946992257,
+    "risk_ece": 0.33144657017542445,
+    "risk_f1": 0.2135306553911205,
+    "route_accuracy": 0.5944014294222751,
+    "route_ece": 0.30537675196972014,
+    "route_macro_f1": 0.4753012027365626
+  }
+}

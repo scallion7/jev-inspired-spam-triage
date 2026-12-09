@@ -51,6 +51,8 @@ def parser():
     v.add_argument("--role", choices=("teacher", "reviewer"), required=True)
     v.add_argument("--shard", action="store_true", help="place the judge across visible devices via Accelerate")
     g = commands["govern"]
+    g.add_argument("--require-order-agreement", action="store_true",
+                   help="defer consensus if either judge flips or ties under A/B reordering")
     for role in ("teacher", "reviewer"):
         g.add_argument("--" + role, type=Path, required=True)
     g.add_argument("--adjudications", type=Path, help="filled arbitration.csv from an earlier govern stage")

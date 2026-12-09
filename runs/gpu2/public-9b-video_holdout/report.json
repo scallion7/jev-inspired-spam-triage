@@ -1,0 +1,62 @@
+{
+  "artifact_id": "6e50d25e602b5f7043638404c09126113cbb10dd4a4a72371de11ed436533e48",
+  "dataset_id": "28f3f03f84ebab4f8dc4312423201ef7a1561553ecc32ddae9fa92d972c7debe",
+  "decision": {
+    "any_record_flip": 0.06284916201117319,
+    "ece": 0.2547840712163596,
+    "flip": 0.029562383612662942,
+    "joint_accuracy": 0.6955307262569832,
+    "question_accuracy": 0.7115921787709497,
+    "records": 716,
+    "risk_accuracy": 0.6983240223463687,
+    "risk_ece": 0.2618344159740255,
+    "risk_f1": 0.5555555555555556,
+    "route_accuracy": 0.7248603351955307,
+    "route_ece": 0.2520979061754076,
+    "route_macro_f1": 0.6692555789616325
+  },
+  "fp8_layers": 0,
+  "precision": "bf16",
+  "predictions_sha256": "b458a3199a6fe40bc31aed6af75fa31fda468731dc542d3ea467e0922495964c",
+  "risk_confusion": {
+    "accuracy": 0.6983240223463687,
+    "f1": 0.5555555555555556,
+    "fn": 215,
+    "fp": 1,
+    "n": 716,
+    "positives": 350,
+    "precision": 0.9926470588235294,
+    "recall": 0.38571428571428573,
+    "tn": 365,
+    "tp": 135
+  },
+  "same_risk_with_rule": {
+    "any_record_flip": 0.05027932960893855,
+    "ece": 0.2560736198152407,
+    "flip": 0.031890130353817506,
+    "joint_accuracy": 0.6983240223463687,
+    "question_accuracy": 0.7074022346368715,
+    "records": 716,
+    "risk_accuracy": 0.6983240223463687,
+    "risk_ece": 0.2618344159740255,
+    "risk_f1": 0.5555555555555556,
+    "route_accuracy": 0.7164804469273743,
+    "route_ece": 0.2503128236564558,
+    "route_macro_f1": 0.6604142004458576
+  },
+  "split": "video_holdout",
+  "word_with_rule": {
+    "any_record_flip": null,
+    "ece": 0.326098785453638,
+    "flip": null,
+    "joint_accuracy": 0.5544692737430168,
+    "question_accuracy": 0.5754189944134078,
+    "records": 716,
+    "risk_accuracy": 0.5544692737430168,
+    "risk_ece": 0.3419900423016241,
+    "risk_f1": 0.2200488997555012,
+    "route_accuracy": 0.5963687150837989,
+    "route_ece": 0.3102075286056517,
+    "route_macro_f1": 0.4868440527597568
+  }
+}

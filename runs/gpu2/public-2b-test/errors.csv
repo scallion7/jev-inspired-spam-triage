@@ -1,0 +1,27 @@
+id,question,reference,predicted,confidence,high_confidence,sender,text
+545038a1607dcaba20bd,risk,spam,ham,0.9955685789901243,True,unknown,"hello darling how are you today? i would love to have a chat, why dont you tell me what you look like and what you are in to sexy?"
+98f1c20d8f90b2e3643e,route,review,deliver,0.9940470308180591,True,saved,life has never been this much fun and great until you came in. you made it truly special for me. i won't forget you! enjoy @ one gbp/sms
+98f1c20d8f90b2e3643e,risk,spam,ham,0.9938097638700343,True,saved,life has never been this much fun and great until you came in. you made it truly special for me. i won't forget you! enjoy @ one gbp/sms
+77220104cf1e5834dc73,risk,spam,ham,0.9935279292715846,True,saved,"do you realize that in about numtoken years, we'll have thousands of old ladies running around with tattoos?"
+77220104cf1e5834dc73,route,review,deliver,0.9930363778805461,True,saved,"do you realize that in about numtoken years, we'll have thousands of old ladies running around with tattoos?"
+9ed1b2584530cc7c860d,route,review,deliver,0.9927155676897814,True,saved,for sale - arsenal dartboard. good condition but no doubles or trebles!
+6d0325d78f9d93e1c638,risk,spam,ham,0.9923185555031748,True,blocked,"accordingly. i repeat, just text the word ok on your mobile phone and send"
+545038a1607dcaba20bd,route,quarantine,deliver,0.9914412463570885,True,unknown,"hello darling how are you today? i would love to have a chat, why dont you tell me what you look like and what you are in to sexy?"
+9ed1b2584530cc7c860d,risk,spam,ham,0.9910115049571877,True,saved,for sale - arsenal dartboard. good condition but no doubles or trebles!
+fcea4403064be53b9880,route,review,deliver,0.9875388971866046,True,saved,reminder: you have not downloaded the content you have already paid for. goto urltoken mymoby. tv/ to collect your content.
+d01d805dbd64ce8507fe,route,deliver,quarantine,0.9771401516943677,True,unknown,total video converter free download type this in google search:)
+07179ffc39ec213c5dfd,route,review,deliver,0.9737211610547261,True,saved,burger king - wanna play footy at a top stadium? get numtoken burger king before numtoken st sept and go large or super with coca-cola and walk out a winner
+078cc985a1565f81ecc1,route,quarantine,deliver,0.9711486341923877,True,unknown,this msg is for your mobile content order it has been resent as previous attempt failed due to network error queries to emailtoken
+fcea4403064be53b9880,risk,spam,ham,0.9701736219247322,True,saved,reminder: you have not downloaded the content you have already paid for. goto urltoken mymoby. tv/ to collect your content.
+078cc985a1565f81ecc1,risk,spam,ham,0.9615191103439737,True,unknown,this msg is for your mobile content order it has been resent as previous attempt failed due to network error queries to emailtoken
+d01d805dbd64ce8507fe,risk,ham,spam,0.9602362619986397,True,unknown,total video converter free download type this in google search:)
+07179ffc39ec213c5dfd,risk,spam,ham,0.9598486955807405,True,saved,burger king - wanna play footy at a top stadium? get numtoken burger king before numtoken st sept and go large or super with coca-cola and walk out a winner
+43acbed1f76dd5213e46,route,deliver,quarantine,0.9213224252882979,True,unknown,hcl chennai requires freshers for voice process.excellent english needed.salary upto <#> .call ms.suman <#> for telephonic interview -via urltoken
+abe4611dd60957aa3cef,route,review,deliver,0.8488384058409906,False,saved,network operator. the service is free. for t & c's visit urltoken
+f326fd9ce9c57ebb8b73,risk,spam,ham,0.8247640890835507,False,unknown,"free msg. sorry, a service you ordered from numtoken could not be delivered as you do not have sufficient credit. please top up to receive the service."
+675ee5beceb305dcbfdb,route,review,deliver,0.8228569313599344,False,saved,thanks for the vote. now sing along with the stars with karaoke on your mobile. for a free link just reply with sing now.
+675ee5beceb305dcbfdb,risk,spam,ham,0.8089669343835566,False,saved,thanks for the vote. now sing along with the stars with karaoke on your mobile. for a free link just reply with sing now.
+f326fd9ce9c57ebb8b73,route,quarantine,deliver,0.7457167098218533,False,unknown,"free msg. sorry, a service you ordered from numtoken could not be delivered as you do not have sufficient credit. please top up to receive the service."
+43acbed1f76dd5213e46,risk,ham,spam,0.7356430517916555,False,unknown,hcl chennai requires freshers for voice process.excellent english needed.salary upto <#> .call ms.suman <#> for telephonic interview -via urltoken
+abe4611dd60957aa3cef,risk,spam,ham,0.7061109910138852,False,saved,network operator. the service is free. for t & c's visit urltoken
+1799bea412bc3701d3fd,risk,spam,ham,0.5982772664903097,False,unknown,private! your numtoken account statement for numtoken

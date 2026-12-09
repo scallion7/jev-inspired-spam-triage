@@ -1,0 +1,62 @@
+{
+  "artifact_id": "827f98fdb96077ed28743ead45b401e62cbd11bae0dbf15e88869a91da979628",
+  "dataset_id": "28f3f03f84ebab4f8dc4312423201ef7a1561553ecc32ddae9fa92d972c7debe",
+  "decision": {
+    "any_record_flip": 0.16899441340782123,
+    "ece": 0.3298109240017588,
+    "flip": 0.0893854748603352,
+    "joint_accuracy": 0.6187150837988827,
+    "question_accuracy": 0.6466480446927374,
+    "records": 716,
+    "risk_accuracy": 0.6215083798882681,
+    "risk_ece": 0.3501479714817433,
+    "risk_f1": 0.37701149425287356,
+    "route_accuracy": 0.6717877094972067,
+    "route_ece": 0.31175552654620925,
+    "route_macro_f1": 0.5932158569770646
+  },
+  "fp8_layers": 0,
+  "precision": "bf16",
+  "predictions_sha256": "498d9f8e863dadd9dd552c9615b99fecde90eb5a5c957619d8ae60b2ad88a133",
+  "risk_confusion": {
+    "accuracy": 0.6215083798882681,
+    "f1": 0.37701149425287356,
+    "fn": 268,
+    "fp": 3,
+    "n": 716,
+    "positives": 350,
+    "precision": 0.9647058823529412,
+    "recall": 0.2342857142857143,
+    "tn": 363,
+    "tp": 82
+  },
+  "same_risk_with_rule": {
+    "any_record_flip": 0.15502793296089384,
+    "ece": 0.33388894090324905,
+    "flip": 0.0947392923649907,
+    "joint_accuracy": 0.6215083798882681,
+    "question_accuracy": 0.6403631284916201,
+    "records": 716,
+    "risk_accuracy": 0.6215083798882681,
+    "risk_ece": 0.3501479714817433,
+    "risk_f1": 0.37701149425287356,
+    "route_accuracy": 0.659217877094972,
+    "route_ece": 0.3176299103247547,
+    "route_macro_f1": 0.5730107476819604
+  },
+  "split": "video_holdout",
+  "word_with_rule": {
+    "any_record_flip": null,
+    "ece": 0.326098785453638,
+    "flip": null,
+    "joint_accuracy": 0.5544692737430168,
+    "question_accuracy": 0.5754189944134078,
+    "records": 716,
+    "risk_accuracy": 0.5544692737430168,
+    "risk_ece": 0.3419900423016241,
+    "risk_f1": 0.2200488997555012,
+    "route_accuracy": 0.5963687150837989,
+    "route_ece": 0.3102075286056517,
+    "route_macro_f1": 0.4868440527597568
+  }
+}

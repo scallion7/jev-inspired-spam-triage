@@ -4,6 +4,13 @@
 
 ## 环境
 
+公开标签对照的分区、投票、预测、训练清单和汇总指标位于 `runs/gpu2/`。要在新检出的仓库中加载已训练的 2B、4B、9B 或留言适配 9B，可在仓库根目录执行以下命令。附件恢复四组 LoRA、决策头、分词器、词模型和训练样本 ID 到各自清单声明的位置。推理时另需各清单固定版本的 Qwen 基座。[实验报告](../reports/reviewer-audit/REPORT.md) · [GitHub Release](https://github.com/scallion7/jev-inspired-spam-triage/releases/tag/qwen-public-label-controls)
+
+```bash
+set -o pipefail
+gh release download qwen-public-label-controls --pattern qwen-student-checkpoints.tar.gz --output - | tar -xz
+```
+
 在仓库根目录使用 Linux、Python 3.11 和支持原生 BF16 的 NVIDIA GPU。下面以 CUDA 12.8 对应的 PyTorch wheel 为例。CUDA 构建应匹配服务器驱动。[PyTorch 安装矩阵](https://pytorch.org/get-started/previous-versions/)
 
 ```bash
@@ -59,6 +66,8 @@ jev compare --data "$r/data" --split test --left "$r/first-sms" --right "$r/seco
 ```
 
 两名评审各自对 A/B 和 B/A 两种提示运行推理，在每种提示的最后一步只在两个答案 token 间归一化，再将两次分数按语义平均。输入含判定规范与消息正文。训练区和反馈区才进入投票。置信共识可以修订源标签，有分歧或低置信的记录进入 `arbitration.csv`。可填写 `review_label`、`reviewer`、`reason`，用 `govern --adjudications 已填写的.csv` 输出新的标签版本，再用新版本开始一组训练。留出集保留公共数据的标注。受限候选之间的概率用于治理，模型定案的正确率仍需人工抽查。
+
+给 `jev govern` 加上 `--require-order-agreement`，可要求教师和复核器各自在两种选项顺序下都选中同一语义标签。两份均值已达标且彼此同意时，若任一模型发生换序翻转或任一次恰好平票，该条以 `order_unstable` 进入仲裁队列。可用同一批票据比较两种规则的采纳量。[3B 复核票审计](../reports/reviewer-audit/REPORT.md)
 
 冻结 Qwen 文本主干，在全注意力的 Q/V 投影、线性注意力的输入和输出投影上训练 LoRA。五项规范全部放在读出位置之前，让因果模型在打分时看全两题。每项候选都有自己的读出位置，共用一个标量头。训练时随机打乱候选顺序，然后按语义还原为两个和三个 logits 分别计算交叉熵。置信共识样本的风险题另混入教师软分布，人工仲裁样本采用签署标签。默认按短信验证集两题全对率选轮次，并在 LoRA 合并后拟合逐题温度。[模型与读出实现](../risk_funnel/llm/model.py) · [Qwen3.5 的 Transformers 实现](https://github.com/huggingface/transformers/blob/v5.4.0/src/transformers/models/qwen3_5/modeling_qwen3_5.py)
 

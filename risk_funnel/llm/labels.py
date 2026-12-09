@@ -90,37 +90,57 @@ def vote(args, cfg):
                    rows=len(rows), sha256=fingerprint(out / "votes.jsonl")))
 
 
-def read_votes(path, role, data, ids):
+def order_stable(ballot):
+    a, b = ballot["spam_ab"], ballot["spam_ba"]
+    return (a < .5 and b < .5) or (a > .5 and b > .5)
+
+
+def read_ballots(path, role, data, ids, *, require_orders=False):
     meta = read_json(path / "manifest.json")
     file = path / "votes.jsonl"
     if meta["role"] != role or meta["dataset_id"] != data.id or meta["sha256"] != fingerprint(file):
         raise ValueError(f"{role} votes are from another run or have changed")
     rows = read_jsonl(file)
-    values = {r["id"]: r["spam"] for r in rows}
-    if set(values) != ids or len(rows) != len(ids) or not all(0 <= v <= 1 for v in values.values()):
+    ballots = {r["id"]: r for r in rows}
+    if (set(ballots) != ids or len(rows) != len(ids) or meta["rows"] != len(rows)
+            or not all(0 <= r["spam"] <= 1 for r in rows)):
         raise ValueError(f"Invalid or incomplete {role} risk distributions")
-    return values, meta
+    if require_orders:
+        for row in rows:
+            a, b = row.get("spam_ab"), row.get("spam_ba")
+            if (not all(type(p) in (float, int) and 0 <= p <= 1 for p in (a, b))
+                    or abs(row["spam"] - (a + b) / 2) > 1e-7):
+                raise ValueError(f"Invalid {role} order scores for {row['id']}")
+    return ballots, meta
+
+
+def read_votes(path, role, data, ids):
+    ballots, meta = read_ballots(path, role, data, ids)
+    return {key: row["spam"] for key, row in ballots.items()}, meta
 
 
 def govern(args, cfg):
     data = Dataset(args.data)
     parts = {s: data.rows(s) for s in ("train", "feedback")}
     ids = {r["id"] for rows in parts.values() for r in rows}
-    teacher, tmeta = read_votes(args.teacher, "teacher", data, ids)
-    reviewer, rmeta = read_votes(args.reviewer, "reviewer", data, ids)
+    strict = getattr(args, "require_order_agreement", False)
+    teacher, tmeta = read_ballots(args.teacher, "teacher", data, ids, require_orders=strict)
+    reviewer, rmeta = read_ballots(args.reviewer, "reviewer", data, ids, require_orders=strict)
     if tmeta["base"] == rmeta["base"]:
         raise ValueError("Teacher and reviewer must use different checkpoints")
     ledger, messages = [], {}
     for split, rows in parts.items():
         for row in rows:
             key, original = row["id"], row["target"][0]
-            p, q = teacher[key], reviewer[key]
+            p, q = teacher[key]["spam"], reviewer[key]["spam"]
             label = int(p >= .5)
             confidence = min(max(p, 1-p), max(q, 1-q))
             if label != int(q >= .5):
                 flag = "disagree"
             elif confidence < cfg["confidence"]:
                 flag = "low_confidence"
+            elif strict and not (order_stable(teacher[key]) and order_stable(reviewer[key])):
+                flag = "order_unstable"
             else:
                 flag = "consensus"
             accepted = flag == "consensus"
@@ -136,6 +156,8 @@ def govern(args, cfg):
         info = dict(dataset_id=data.id, teacher=tmeta, reviewer=rmeta, confidence=cfg["confidence"],
                     counts={s: dict(Counter(r["status"] for r in ledger if r["split"] == s)) for s in parts},
                     sha256=fingerprint(out / "ledger.jsonl"))
+        if strict:
+            info["order_policy"] = "both judges strictly on the same side of 0.5 across orders"
         write_json(out / "manifest.json", {**info, "governance_id": digest(info)})
 
 

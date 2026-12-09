@@ -1,0 +1,62 @@
+{
+  "artifact_id": "785e3c6c6ab21c7f82ba278cb3221eed22c768254be7076671cf4aa35fc53127",
+  "dataset_id": "28f3f03f84ebab4f8dc4312423201ef7a1561553ecc32ddae9fa92d972c7debe",
+  "decision": {
+    "any_record_flip": 0.03910614525139665,
+    "ece": 0.059113117470976057,
+    "flip": 0.019320297951582868,
+    "joint_accuracy": 0.9120111731843575,
+    "question_accuracy": 0.914804469273743,
+    "records": 716,
+    "risk_accuracy": 0.9134078212290503,
+    "risk_ece": 0.06621827384887839,
+    "risk_f1": 0.903125,
+    "route_accuracy": 0.9162011173184358,
+    "route_ece": 0.0553690403281257,
+    "route_macro_f1": 0.9127990122542742
+  },
+  "fp8_layers": 0,
+  "precision": "bf16",
+  "predictions_sha256": "a8b3d7848254299de24e657283bc1b19dedb88d61f7e0532fe09d99e72128af2",
+  "risk_confusion": {
+    "accuracy": 0.9134078212290503,
+    "f1": 0.903125,
+    "fn": 61,
+    "fp": 1,
+    "n": 716,
+    "positives": 350,
+    "precision": 0.996551724137931,
+    "recall": 0.8257142857142857,
+    "tn": 365,
+    "tp": 289
+  },
+  "same_risk_with_rule": {
+    "any_record_flip": 0.03770949720670391,
+    "ece": 0.06082236358333355,
+    "flip": 0.023277467411545624,
+    "joint_accuracy": 0.9134078212290503,
+    "question_accuracy": 0.9155027932960894,
+    "records": 716,
+    "risk_accuracy": 0.9134078212290503,
+    "risk_ece": 0.06621827384887839,
+    "risk_f1": 0.903125,
+    "route_accuracy": 0.9175977653631285,
+    "route_ece": 0.05542645331778883,
+    "route_macro_f1": 0.91400954651942
+  },
+  "split": "video_holdout",
+  "word_with_rule": {
+    "any_record_flip": null,
+    "ece": 0.013138203229256067,
+    "flip": null,
+    "joint_accuracy": 0.8798882681564246,
+    "question_accuracy": 0.88268156424581,
+    "records": 716,
+    "risk_accuracy": 0.8798882681564246,
+    "risk_ece": 0.013281968638048916,
+    "risk_f1": 0.8647798742138365,
+    "route_accuracy": 0.8854748603351955,
+    "route_ece": 0.012994437820462976,
+    "route_macro_f1": 0.881653220422427
+  }
+}

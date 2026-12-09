@@ -1,0 +1,12 @@
+{
+  "base": {
+    "model": "HuggingFaceTB/SmolLM3-3B",
+    "revision": "a07cc9a04f16550a088caea529712d1d335b0ac1"
+  },
+  "dataset_id": "28f3f03f84ebab4f8dc4312423201ef7a1561553ecc32ddae9fa92d972c7debe",
+  "max_tokens": 384,
+  "method": "AB+BA restricted next-token probability v1",
+  "role": "reviewer",
+  "rows": 3587,
+  "sha256": "b68cc64811628c7a8119ab3e11c3f500d8919590dbdfae58c70de44aa985a83a"
+}

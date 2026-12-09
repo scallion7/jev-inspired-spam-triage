@@ -1,0 +1,62 @@
+{
+  "artifact_id": "614e43432961b18c6c9e6eba1fb3defe3d9a1d6e3a826dbedd329ac669d82b24",
+  "dataset_id": "28f3f03f84ebab4f8dc4312423201ef7a1561553ecc32ddae9fa92d972c7debe",
+  "decision": {
+    "any_record_flip": 0.030726256983240222,
+    "ece": 0.29088920450291106,
+    "flip": 0.009543761638733706,
+    "joint_accuracy": 0.6480446927374302,
+    "question_accuracy": 0.6689944134078212,
+    "records": 716,
+    "risk_accuracy": 0.6564245810055865,
+    "risk_ece": 0.29525210681960345,
+    "risk_f1": 0.4652173913043478,
+    "route_accuracy": 0.6815642458100558,
+    "route_ece": 0.2865263021862188,
+    "route_macro_f1": 0.6113804417923213
+  },
+  "fp8_layers": 0,
+  "precision": "bf16",
+  "predictions_sha256": "c9bb2cf4acf280508feef17c0983c6b48e5e4f594173581837ab10730e31290c",
+  "risk_confusion": {
+    "accuracy": 0.6564245810055865,
+    "f1": 0.4652173913043478,
+    "fn": 243,
+    "fp": 3,
+    "n": 716,
+    "positives": 350,
+    "precision": 0.9727272727272728,
+    "recall": 0.3057142857142857,
+    "tn": 363,
+    "tp": 107
+  },
+  "same_risk_with_rule": {
+    "any_record_flip": 0.019553072625698324,
+    "ece": 0.2814202286517543,
+    "flip": 0.00931098696461825,
+    "joint_accuracy": 0.6564245810055865,
+    "question_accuracy": 0.6731843575418994,
+    "records": 716,
+    "risk_accuracy": 0.6564245810055865,
+    "risk_ece": 0.29525210681960345,
+    "risk_f1": 0.4652173913043478,
+    "route_accuracy": 0.6899441340782123,
+    "route_ece": 0.26758835048390484,
+    "route_macro_f1": 0.6266815266051324
+  },
+  "split": "video_holdout",
+  "word_with_rule": {
+    "any_record_flip": null,
+    "ece": 0.326098785453638,
+    "flip": null,
+    "joint_accuracy": 0.5544692737430168,
+    "question_accuracy": 0.5754189944134078,
+    "records": 716,
+    "risk_accuracy": 0.5544692737430168,
+    "risk_ece": 0.3419900423016241,
+    "risk_f1": 0.2200488997555012,
+    "route_accuracy": 0.5963687150837989,
+    "route_ece": 0.3102075286056517,
+    "route_macro_f1": 0.4868440527597568
+  }
+}
