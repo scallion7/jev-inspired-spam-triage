@@ -95,19 +95,27 @@ def compare(args, cfg):
                    joint_delta_95pct_by_family=np.quantile(samples, [.025, .975]).tolist(), **change))
 
 
-def cascade(rows, fast, runtime, temp, cfg, budget):
+def cascade(rows, fast, runtime, temp, cfg, budget, *, routed_mask=None):
     parts, routed = [], 0
+    if routed_mask is not None:
+        if routed_mask.shape != (len(rows),) or routed_mask.dtype != np.bool_:
+            raise ValueError("Routing trace must be a Boolean array matching the input")
+        routed_mask.fill(False)
     for start in range(0, len(rows), cfg["window"]):
         block = rows[start:start + cfg["window"]]
         if budget == 1:
             probs = probabilities(runtime.scores(block, cfg["eval_batch_size"]), temp)
             routed += len(block)
+            if routed_mask is not None:
+                routed_mask[start:start + len(block)] = True
         else:
             risk = fast.scores([r["text"] for r in block])
             probs = policy_probabilities(np.column_stack((1-risk, risk)), [r["sender"] for r in block])
             idx = routed_indices(risk, .5, budget)
             if len(idx):
                 probs[idx] = probabilities(runtime.scores([block[i] for i in idx], cfg["eval_batch_size"]), temp)
+                if routed_mask is not None:
+                    routed_mask[start + idx] = True
             routed += len(idx)
         parts.append(probs)
     return np.concatenate(parts), routed

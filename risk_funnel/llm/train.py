@@ -1,3 +1,4 @@
+import os
 import random
 from collections import Counter
 from importlib.metadata import version
@@ -20,7 +21,15 @@ from .prompt import ALL_ORDERS
 def recipe(cfg, adapted):
     keys = ("student", "seed", "max_tokens", "rank", "alpha", "lora_dropout", "lora_modules",
             "epochs", "batch_size", "gradient_accumulation", "learning_rate", "distill_weight")
-    return dict({k: cfg[k] for k in keys}, adapt_comments=adapted)
+    result = dict({k: cfg[k] for k in keys}, adapt_comments=adapted)
+    if cfg.get("label_source") == "original":
+        result["label_source"] = "original"
+    return result
+
+
+def training_labels(rows, ledger, training_recipe):
+    return labelled(rows, ledger, label_source=training_recipe.get("label_source", "governed"),
+                    soft_supervision=training_recipe["distill_weight"] > 0)
 
 
 def loss_sum(model, codec, batch, orders, device, weight):
@@ -36,28 +45,30 @@ def loss_sum(model, codec, batch, orders, device, weight):
     return (risk + action).sum() / 2
 
 
-def preflight(args, cfg):
-    """One real forward/backward on each of two training messages. No test set or saved model."""
-    data = Dataset(args.data)
+def gradient_probe(data, cfg, device):
+    """Check real adapter and head gradients on the same two training messages."""
     train_rows = data.rows("train")
     cases = [next(r for r in train_rows if r["target"][0] == label) for label in (0, 1)]
-    device = cuda_device()
+    torch.manual_seed(cfg["seed"])
+    model, codec, spec = new_student(cfg, device)
+    model.train()
+    for i, row in enumerate(cases):
+        (loss_sum(model, codec, [row], [ALL_ORDERS[i]], device, 0.) / len(cases)).backward()
+    norms = [p.grad.float().norm() for n, p in model.named_parameters() if "lora_" in n and p.grad is not None]
+    if not norms or model.head.weight.grad is None:
+        raise RuntimeError("Missing gradients on the adapter or decision head")
+    adapter_norm = torch.stack(norms).norm().item()
+    head_norm = model.head.weight.grad.norm().item()
+    if not all(np.isfinite(v) and v > 0 for v in (adapter_norm, head_norm)):
+        raise RuntimeError("Expected finite nonzero adapter and head gradients")
+    return dict(base=spec, device=torch.cuda.get_device_name(device), torch=str(torch.__version__),
+                cuda=torch.version.cuda, dataset_id=data.id, training_ids=[r["id"] for r in cases],
+                adapter_grad_norm=adapter_norm, head_grad_norm=head_norm)
+
+
+def preflight(args, cfg):
     with output_directory(args.out) as out:
-        torch.manual_seed(cfg["seed"])
-        model, codec, spec = new_student(cfg, device)
-        model.train()
-        for i, row in enumerate(cases):
-            (loss_sum(model, codec, [row], [ALL_ORDERS[i]], device, 0.) / len(cases)).backward()
-        norms = [p.grad.float().norm() for n, p in model.named_parameters() if "lora_" in n and p.grad is not None]
-        if not norms or model.head.weight.grad is None:
-            raise RuntimeError("Missing gradients on the adapter or decision head")
-        adapter_norm = torch.stack(norms).norm().item()
-        head_norm = model.head.weight.grad.norm().item()
-        if not all(np.isfinite(v) and v > 0 for v in (adapter_norm, head_norm)):
-            raise RuntimeError("Expected finite nonzero adapter and head gradients")
-        write_json(out / "preflight.json", dict(base=spec, device=torch.cuda.get_device_name(device),
-                   torch=str(torch.__version__), cuda=torch.version.cuda, dataset_id=data.id,
-                   training_ids=[r["id"] for r in cases], adapter_grad_norm=adapter_norm, head_grad_norm=head_norm))
+        write_json(out / "preflight.json", gradient_probe(Dataset(args.data), cfg, cuda_device()))
 
 
 def train_epoch(model, codec, rows, optimizer, cfg, device, epoch):
@@ -100,13 +111,13 @@ def train(args, cfg):
     data = Dataset(args.data)
     ledger, label_id = load_ledger(args.governance, data)
     training_recipe = recipe(cfg, args.adapt_comments)
-    train_rows = labelled(data.rows("train"), ledger)
+    train_rows = training_labels(data.rows("train"), ledger, training_recipe)
     val = data.rows("validation")
     groups = {"sms_train": train_rows}
     parent = None
     if args.feedback:
         extra, pinned_base, parent = load_feedback(args.feedback, data, label_id, training_recipe,
-                                                   labelled(data.rows("feedback"), ledger))
+                                                   training_labels(data.rows("feedback"), ledger, training_recipe))
         cfg = {**cfg, "student": pinned_base}
         groups["sms_feedback"] = extra
     if args.adapt_comments:
@@ -153,6 +164,7 @@ def train(args, cfg):
                        sizes={s: len(members) for s, members in groups.items()}, best_epoch=best_epoch,
                        history=history, trainable_parameters=num_trainable, parameters=num_total,
                        device=torch.cuda.get_device_name(device), cuda=torch.version.cuda,
+                       host_backed=os.environ.get("JEV_OFFLOAD_STUDENT") == "1",
                        packages={name: version(name) for name in ("torch", "transformers", "peft", "accelerate")}))
 
 
@@ -163,7 +175,7 @@ def mine(args, cfg):
         meta = manifest_for(args.model)
         if meta["dataset_id"] != data.id or meta["labels_id"] != label_id or meta["parent_artifact"] is not None:
             raise ValueError("Mining requires a first-round model with the same dataset and governance")
-        pool = labelled(data.rows("feedback"), ledger)
+        pool = training_labels(data.rows("feedback"), ledger, meta["recipe"])
         if not pool:
             raise ValueError("No feedback records have an admitted label")
         runtime = Runtime(args.model, manifest=meta)

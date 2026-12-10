@@ -1,0 +1,18 @@
+{
+  "base": {
+    "model": "Qwen/Qwen3.5-27B",
+    "revision": "81a287ca484a5e71148f5beb7f367bb5286d70f9"
+  },
+  "batch_size": 1,
+  "dataset_id": "28f3f03f84ebab4f8dc4312423201ef7a1561553ecc32ddae9fa92d972c7debe",
+  "exact_reference_pairs": 32,
+  "gpu_memory_gib": 21,
+  "layer_group_rows": 32,
+  "max_tokens": 384,
+  "method": "AB+BA restricted next-token probability v1",
+  "prompt_sha256": "0ba35cf612961fa8c1ca4b6c940529e1df3f56dfd4eab0850587ab916a1aea4b",
+  "role": "teacher",
+  "rows": 3587,
+  "sha256": "613d523a8155a7f36672401896a1efd4c3a27645ef9e1815e4ae67618d736f42",
+  "shard": true
+}

@@ -73,7 +73,9 @@ class Dataset:
         return read_jsonl(path)
 
 
-def labelled(rows, ledger):
+def labelled(rows, ledger, *, label_source="governed", soft_supervision=True):
+    if label_source not in ("original", "governed"):
+        raise ValueError("Unknown hard label source")
     result = []
     for row in rows:
         if ledger is None:
@@ -81,8 +83,8 @@ def labelled(rows, ledger):
             continue
         vote = ledger[row["id"]]
         if vote["final_label"]:
-            risk = LABELS.index(vote["final_label"])
-            soft = None if vote["status"] == "adjudicated" else vote["teacher_spam"]
+            risk = row["target"][0] if label_source == "original" else LABELS.index(vote["final_label"])
+            soft = vote["teacher_spam"] if soft_supervision and vote["status"] != "adjudicated" else None
             result.append({**row, "target": [risk, route_label(risk, row["sender"])], "teacher_spam": soft})
     return result
 

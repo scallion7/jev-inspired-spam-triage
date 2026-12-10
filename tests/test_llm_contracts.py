@@ -11,8 +11,8 @@ from risk_funnel.decision.evaluation import write_jsonl
 from risk_funnel.decision.revision_data import fingerprint
 from risk_funnel.io import write_json
 from risk_funnel.llm.__main__ import main
-from risk_funnel.llm.data import Dataset, digest
-from risk_funnel.llm.labels import load_ledger
+from risk_funnel.llm.data import Dataset, digest, labelled
+from risk_funnel.llm.labels import ballot_directory, ballot_prefix, load_ledger
 from risk_funnel.llm.evaluate import cascade, evaluation_domain
 from risk_funnel.llm.prompt import Codec
 
@@ -25,6 +25,82 @@ class CharacterTokenizer:
 
 
 class LlmContracts(unittest.TestCase):
+    def test_admission_hard_label_and_soft_teacher_are_independent(self):
+        rows = [dict(id=k, sender="unknown", target=[0, 0]) for k in ("changed", "pending")]
+        ledger = {"changed": dict(final_label="spam", status="relabelled", teacher_spam=.86),
+                  "pending": dict(final_label="", status="pending", teacher_spam=.3)}
+        for source, target in (("original", [0, 0]), ("governed", [1, 2])):
+            for soft in (False, True):
+                result = labelled(rows, ledger, label_source=source, soft_supervision=soft)
+                self.assertEqual([r["id"] for r in result], ["changed"])
+                self.assertEqual(result[0]["target"], target)
+                self.assertEqual(result[0]["teacher_spam"], .86 if soft else None)
+        self.assertEqual(labelled(rows, ledger)[0]["target"], [1, 2])
+        self.assertEqual(rows[0]["target"], [0, 0])
+
+    def test_budget_selection_prefers_lower_traffic_on_tie(self):
+        from risk_funnel.llm.validation import choose_budget
+        grid = [dict(budget=b, joint_accuracy=v) for b, v in ((1., .9), (0., .8), (.1, .9))]
+        self.assertEqual(choose_budget(grid), .1)
+
+    def test_layerwise_qwen_votes_match_singletons(self):
+        from copy import deepcopy
+        import torch
+        try:
+            from transformers import Qwen3_5Config, Qwen3_5ForConditionalGeneration
+        except ImportError:
+            self.skipTest("Qwen3.5 requires the LLM environment")
+        from risk_funnel.llm.labels import Ballot
+        from risk_funnel.llm.offload import LayerwiseBallots
+
+        text = dict(vocab_size=128, hidden_size=64, intermediate_size=128, num_hidden_layers=2,
+                    num_attention_heads=4, num_key_value_heads=2, head_dim=16, linear_key_head_dim=16,
+                    linear_value_head_dim=16, linear_num_key_heads=4, linear_num_value_heads=4,
+                    layer_types=["linear_attention","full_attention"])
+        vision = dict(depth=1, hidden_size=32, num_heads=2, intermediate_size=64, out_hidden_size=64)
+        torch.manual_seed(42)
+        model = Qwen3_5ForConditionalGeneration(Qwen3_5Config(text_config=text, vision_config=vision))
+        model = model.to(torch.bfloat16).eval()
+        engine = LayerwiseBallots(deepcopy(model), torch.device("cpu"))
+        ballots = []
+        for reverse in (False, True):
+            b = Ballot.__new__(Ballot)
+            b.reverse, b.choices = reverse, [5, 7]
+            b.tokenizer = CharacterTokenizer()
+            b.prefix, b.suffix, b.max_tokens = [1], [3 if reverse else 4], 64
+            ballots.append(b)
+        rows = [{"text": "a"}, {"text": "xyz"}, {"text": "abcd" * 6}]
+        reference = [[float(b.spam(model, [r])[0]) for r in rows] for b in ballots]
+        self.assertEqual(engine.score(ballots, rows), reference)
+
+    def test_interrupted_vote_resumes_only_matching_complete_pairs(self):
+        rows = [{"id": "first"}, {"id": "second"}]
+        vote = dict(id="first", spam_ab=.2, spam_ba=.8, spam=.5)
+        with TemporaryDirectory() as temp:
+            target = Path(temp) / "teacher"
+            signature = {"prompt_sha256": "original"}
+            with self.assertRaises(InterruptedError):
+                with ballot_directory(target, signature, True) as work:
+                    path = work / "votes.jsonl"
+                    write_jsonl(path, [vote])
+                    with path.open("ab") as partial:
+                        partial.write(b'{"id":"sec')
+                    raise InterruptedError
+            self.assertFalse(target.exists())
+            with self.assertRaisesRegex(ValueError, "different"):
+                with ballot_directory(target, {"prompt_sha256": "changed"}, True):
+                    self.fail("Changed prompts cannot extend saved ballots")
+            with ballot_directory(target, signature, True) as work:
+                path = work / "votes.jsonl"
+                self.assertEqual(ballot_prefix(path, rows), 1)
+                self.assertTrue(path.read_bytes().endswith(b"\n"))
+                with self.assertRaisesRegex(ValueError, "row 1"):
+                    ballot_prefix(path, list(reversed(rows)))
+                write_jsonl(path, [vote, dict(vote, id="second")])
+            self.assertEqual(ballot_prefix(target / "votes.jsonl", rows), 2)
+            self.assertFalse((target / "signature.json").exists())
+            self.assertFalse(work.exists())
+
     def test_govern_rejects_unstable_consensus_only_in_strict_mode(self):
         with TemporaryDirectory() as temp:
             root = Path(temp)
@@ -104,7 +180,9 @@ class LlmContracts(unittest.TestCase):
         _, count = cascade(rows, fast, scorer, [1, 1], cfg, 0)
         self.assertEqual(count, 0)
         scorer.scores.assert_not_called()
-        _, count = cascade(rows, fast, scorer, [1, 1], cfg, .5)
+        mask = np.zeros(len(rows), dtype=bool)
+        _, count = cascade(rows, fast, scorer, [1, 1], cfg, .5, routed_mask=mask)
         sent = [r["id"] for call in scorer.scores.call_args_list for r in call.args[0]]
         self.assertEqual(count, 3)
         self.assertEqual(sent, ["1", "2", "4"])
+        self.assertEqual(np.flatnonzero(mask).tolist(), [1, 2, 4])

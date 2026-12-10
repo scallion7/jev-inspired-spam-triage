@@ -1,0 +1,48 @@
+{
+  "confidence": 0.7,
+  "counts": {
+    "feedback": {
+      "confirmed": 209,
+      "pending": 294,
+      "relabelled": 5
+    },
+    "train": {
+      "confirmed": 1203,
+      "pending": 1832,
+      "relabelled": 44
+    }
+  },
+  "dataset_id": "28f3f03f84ebab4f8dc4312423201ef7a1561553ecc32ddae9fa92d972c7debe",
+  "governance_id": "2261a51983ded3b2842dcd3d11715f7723550f8f005829fae5221bbf21a20821",
+  "reviewer": {
+    "base": {
+      "model": "HuggingFaceTB/SmolLM3-3B",
+      "revision": "a07cc9a04f16550a088caea529712d1d335b0ac1"
+    },
+    "dataset_id": "28f3f03f84ebab4f8dc4312423201ef7a1561553ecc32ddae9fa92d972c7debe",
+    "max_tokens": 384,
+    "method": "AB+BA restricted next-token probability v1",
+    "role": "reviewer",
+    "rows": 3587,
+    "sha256": "b68cc64811628c7a8119ab3e11c3f500d8919590dbdfae58c70de44aa985a83a"
+  },
+  "sha256": "51d620ade43fbf8c7bc6199cb90cabb2d7ff5b471570726f1c2e960e96368bbf",
+  "teacher": {
+    "base": {
+      "model": "Qwen/Qwen3.5-27B",
+      "revision": "81a287ca484a5e71148f5beb7f367bb5286d70f9"
+    },
+    "batch_size": 1,
+    "dataset_id": "28f3f03f84ebab4f8dc4312423201ef7a1561553ecc32ddae9fa92d972c7debe",
+    "exact_reference_pairs": 32,
+    "gpu_memory_gib": 21,
+    "layer_group_rows": 32,
+    "max_tokens": 384,
+    "method": "AB+BA restricted next-token probability v1",
+    "prompt_sha256": "0ba35cf612961fa8c1ca4b6c940529e1df3f56dfd4eab0850587ab916a1aea4b",
+    "role": "teacher",
+    "rows": 3587,
+    "sha256": "613d523a8155a7f36672401896a1efd4c3a27645ef9e1815e4ae67618d736f42",
+    "shard": true
+  }
+}

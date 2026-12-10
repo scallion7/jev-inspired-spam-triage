@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 import torch
@@ -30,9 +31,9 @@ def resolve(spec):
     return {"model": model, "revision": revision}, config
 
 
-def pretrained(factory, spec, placement):
+def pretrained(factory, spec, placement, *, max_memory=None):
     model, info = factory.from_pretrained(spec["model"], revision=spec["revision"], dtype=torch.bfloat16,
-                                          device_map=placement, output_loading_info=True)
+                                          device_map=placement, max_memory=max_memory, output_loading_info=True)
     missing = set(info.get("missing_keys", ())).intersection(name for name, _ in model.named_parameters())
     if missing or info.get("mismatched_keys") or info.get("error_msgs") or info.get("conversion_errors"):
         raise RuntimeError(f"Checkpoint did not restore the pretrained parameters: {info}")
@@ -62,7 +63,12 @@ def base(spec, device):
     width = decoder.config.hidden_size
     del whole
     decoder.config.use_cache = False
-    return decoder.to(device), width, spec
+    if os.environ.get("JEV_OFFLOAD_STUDENT") == "1":
+        from .offload import place_student
+        decoder = place_student(decoder, device)
+    else:
+        decoder.to(device)
+    return decoder, width, spec
 
 
 def new_student(cfg, device):
@@ -131,6 +137,8 @@ def fp8(backbone, device):
 
 class Runtime:
     def __init__(self, directory, precision="bf16", *, manifest=None):
+        if precision != "bf16" and os.environ.get("JEV_OFFLOAD_STUDENT") == "1":
+            raise ValueError("Host-backed student projections support BF16 inference")
         self.meta = manifest if manifest is not None else manifest_for(directory)
         self.device = cuda_device()
         decoder, width, _ = base(self.meta["base"], self.device)

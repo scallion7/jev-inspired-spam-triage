@@ -37,12 +37,15 @@ def parser():
         ("train", "fit a LoRA adapter and candidate head on one GPU"),
         ("mine", "select governed high-confidence errors from the feedback pool"),
         ("evaluate", "score all test items and measure semantic flips under reordering"),
+        ("validate", "score both development domains for model selection"),
+        ("budget-study", "select traffic on SMS validation and time the locked budget on held-out SMS"),
         ("compare", "pair two evaluation reports by item and semantic label"),
         ("funnel", "run the budgeted GPU cascade and record actual latency and traffic"),
         ("predict", "predict a message using a trained checkpoint"),
         ("serve", "start the loopback HTTP decision service"))}
     commands["prepare"].add_argument("--cache", type=Path, default=Path(".cache"))
-    for name in ("vote", "govern", "preflight", "train", "mine", "evaluate", "compare", "funnel"):
+    for name in ("vote", "govern", "preflight", "train", "mine", "evaluate", "compare", "funnel",
+                 "validate", "budget-study"):
         commands[name].add_argument("--data", type=Path, required=True)
     for name, sub in commands.items():
         if name not in ("serve", "predict"):
@@ -50,6 +53,9 @@ def parser():
     v = commands["vote"]
     v.add_argument("--role", choices=("teacher", "reviewer"), required=True)
     v.add_argument("--shard", action="store_true", help="place the judge across visible devices via Accelerate")
+    v.add_argument("--gpu-memory-gib", type=int, help="per-visible-GPU placement budget for --shard")
+    v.add_argument("--resume", action="store_true", help="retain and resume a validated prefix of ballot pairs")
+    v.add_argument("--layer-group-rows", type=int, help="reuse offloaded Qwen weights across singleton ballots")
     g = commands["govern"]
     g.add_argument("--require-order-agreement", action="store_true",
                    help="defer consensus if either judge flips or ties under A/B reordering")
@@ -61,12 +67,17 @@ def parser():
         group.add_argument("--governance", type=Path, help="governed labels and soft teacher scores")
         group.add_argument("--public-labels", action="store_true", help="use published labels for a supervised control")
     train = commands["train"]
+    train.add_argument("--label-source", choices=("original", "governed"),
+                       help="hard labels to use on governance-admitted SMS")
+    train.add_argument("--soft-supervision", action=argparse.BooleanOptionalAction, default=None,
+                       help="mix admitted teacher probabilities into the SMS risk loss")
+    train.add_argument("--training-seed", type=int, help="override the fit seed on the existing frozen splits")
     for name in ("preflight", "train"):
         commands[name].add_argument("--student", help="dense Qwen3.5 Hugging Face ID or local checkpoint directory")
         commands[name].add_argument("--revision", help="student checkpoint revision, with --student")
     train.add_argument("--adapt-comments", action="store_true", help="include the isolated video support partition")
     train.add_argument("--feedback", type=Path, help="output directory of mine")
-    for name in ("mine", "evaluate", "funnel", "predict", "serve"):
+    for name in ("mine", "evaluate", "funnel", "predict", "serve", "validate", "budget-study"):
         commands[name].add_argument("--model", type=Path, required=True, help="trained artifact directory")
     for name in ("evaluate", "funnel", "predict", "serve"):
         commands[name].add_argument("--precision", choices=("bf16", "fp8"), default="bf16")
@@ -76,6 +87,7 @@ def parser():
         commands["compare"].add_argument("--" + side, type=Path, required=True)
     commands["funnel"].add_argument("--cny-per-hour", type=float, help="whole worker rental rate in RMB per hour")
     commands["funnel"].add_argument("--latency-samples", type=int, default=100)
+    commands["budget-study"].add_argument("--cache", type=Path, default=Path(".cache"))
     commands["predict"].add_argument("--sender", choices=("unknown", "saved", "blocked"), required=True)
     commands["predict"].add_argument("--text", required=True)
     commands["predict"].add_argument("--domain", choices=("sms", "comments"), default="sms")
@@ -103,9 +115,25 @@ def main(argv=None):
                 cli.error("--revision requires --student")
             if args.student:
                 cfg["student"] = dict(model=args.student, revision=args.revision or "main")
+            if action == "train":
+                if args.training_seed is not None:
+                    if not 0 <= args.training_seed < 2**32:
+                        cli.error("--training-seed must be in [0, 2^32)")
+                    cfg["seed"] = args.training_seed
+                if args.public_labels and (args.label_source == "governed" or args.soft_supervision):
+                    cli.error("Governed hard labels and teacher supervision require --governance")
+                if args.soft_supervision is True and cfg["distill_weight"] == 0:
+                    cli.error("Enabled soft supervision requires a positive distill_weight")
+                if args.soft_supervision is False:
+                    cfg["distill_weight"] = 0.
+                if args.governance and args.label_source == "original":
+                    cfg["label_source"] = "original"
             (preflight if action == "preflight" else train)(args, cfg)
         else:
             mine(args, cfg)
+    elif action in ("validate", "budget-study"):
+        from .validation import budget_study, validate
+        (validate if action == "validate" else budget_study)(args, cfg)
     elif action in ("evaluate", "compare", "funnel"):
         from .evaluate import compare, eval_report, funnel
         if action == "funnel" and (args.latency_samples < 1 or (args.cny_per_hour is not None and

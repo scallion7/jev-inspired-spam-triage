@@ -1,0 +1,58 @@
+{
+  "adapter_grad_norm": 11.557452201843262,
+  "base": {
+    "model": "Qwen/Qwen3.5-9B",
+    "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a"
+  },
+  "cuda": "12.8",
+  "dataset_id": "28f3f03f84ebab4f8dc4312423201ef7a1561553ecc32ddae9fa92d972c7debe",
+  "device": "NVIDIA GeForce RTX 3090",
+  "gradient_relative_deviations": {
+    "adapter_grad_norm": 0.0008254678771220103,
+    "head_grad_norm": 0.0
+  },
+  "gradient_rtol": 0.00390625,
+  "head_grad_norm": 25.55022621154785,
+  "max_probability_error": 0.0,
+  "peak_allocated_gib": 4.423263072967529,
+  "prediction_ids": [
+    "00492e78c2ea75dbf795",
+    "005feadad6d82d18c43e",
+    "00b91350522883315a22",
+    "00bcc0765a12e48368f4",
+    "0138266e47405ab3bbee",
+    "0138981e3d66e3d967fc",
+    "01824c66f66406622491",
+    "0195588ecb7e3bdcbfc6",
+    "01f0070270683fc9aff4",
+    "020936731f6ee552744c",
+    "028028faf01e8c6cce99",
+    "029b3e74e166e9791c3c",
+    "02d231c7a9742e628f21",
+    "02d5d22609a1e3c564e5",
+    "0365b580246556b0d9f2",
+    "03a776186d3497b3837b",
+    "04388ebc6ba007530f7a",
+    "04425f010472cb35b6a6",
+    "04e7c35e0d04a973f05d",
+    "04e84873833b946504f6",
+    "0570fa46b81a7567f8e7",
+    "05745ed019f3f25c9f1c",
+    "058e582d3722f4a0af3f",
+    "05b18aa5b1d4872a2a21",
+    "05f039b2eafae2c9222e",
+    "06233fcb1be55ca25659",
+    "06860e62123d62cfd028",
+    "06b073bb72b4985c5b2a",
+    "06eab358af628b2a902c",
+    "07179ffc39ec213c5dfd",
+    "077546ea0bff600d1ebd",
+    "078cc985a1565f81ecc1"
+  ],
+  "prediction_reference": "785e3c6c6ab21c7f82ba278cb3221eed22c768254be7076671cf4aa35fc53127",
+  "torch": "2.9.1+cu128",
+  "training_ids": [
+    "00176f719fde04250b37",
+    "005e30566b6fd0027257"
+  ]
+}

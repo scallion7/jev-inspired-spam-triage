@@ -1,0 +1,41 @@
+{
+  "admitted_pool": 186,
+  "base": {
+    "model": "Qwen/Qwen3.5-9B",
+    "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a"
+  },
+  "dataset_id": "28f3f03f84ebab4f8dc4312423201ef7a1561553ecc32ddae9fa92d972c7debe",
+  "errors": {
+    "risk_and_route": 2
+  },
+  "labels_id": "d067b25636c1c4d8940891f90ad1e3dfdfa7ffb62756a66143f942c11b0858ad",
+  "parent_artifact": "c537dd84ecc03fbec61309076e391c8b7384003d00e3b77cf8d26e17dd141384",
+  "recipe": {
+    "adapt_comments": true,
+    "alpha": 32,
+    "batch_size": 2,
+    "distill_weight": 0.2,
+    "epochs": 3,
+    "gradient_accumulation": 8,
+    "learning_rate": 0.0002,
+    "lora_dropout": 0.05,
+    "lora_modules": [
+      "q_proj",
+      "v_proj",
+      "in_proj_qkv",
+      "out_proj"
+    ],
+    "max_tokens": 384,
+    "rank": 16,
+    "seed": 42,
+    "student": {
+      "model": "Qwen/Qwen3.5-9B",
+      "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a"
+    }
+  },
+  "selected": [
+    "c47dffdbc48c071b0f60",
+    "473fb05bb57e14ed7dcd"
+  ],
+  "selection_id": "4020d09ccfe1607ca6f120199e28d2cc957d2a9158626c9591d72c0441783c7b"
+}

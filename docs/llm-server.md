@@ -45,6 +45,18 @@ bash scripts/run-llm.sh runs/qwen9b
 
 ## 分阶段运行
 
+单张 24 GiB 卡可用主机内存卸载 27B 教师权重。将 `CUDA_VISIBLE_DEVICES` 绑定目标卡后，使用以下参数执行投票。前 32 条以原生 BF16 单样本推理生成参考票。之后每次将一层解码器权重传到 GPU，依次计算一组独立单样本，再进入下一层。两种顺序的全部参考概率都逐条相等后继续全量打分。首批票进入同一份正式结果。中断时以相同命令续跑，程序核对已写样本顺序、概率、提示指纹和基座版本。[投票实现](../risk_funnel/llm/labels.py) · [按层卸载实现](../risk_funnel/llm/offload.py)
+
+```bash
+CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=2 python -m risk_funnel.llm vote \
+  --data runs/gpu2/data --role teacher --out runs/gpu2/teacher \
+  --shard --gpu-memory-gib 21 --resume --layer-group-rows 32
+```
+
+本项目在物理 GPU 2 上的治理对照使用 `.venv-llm/bin/python runs/gpu2/run.py teacher-study`。队列按顺序执行双规则治理、严格规则学生训练、两组留出评测、反馈选择及有错例时的回训，最后在短信留出集测量所选学生的七档 BF16 推理预算。为保证首轮和反馈回训使用相同的权重放置，两轮训练均将冻结的 9B 词嵌入和前馈投影存于主机。独立评测和反馈挖掘可在显存充足时将完整学生放回 GPU。词嵌入在 CPU 查表，前馈投影以原始 BF16 权重在 GPU 上运算。首次使用这种放置方式时，会核对两条训练样本的 LoRA 与决策头梯度范数，并逐值核对公开标签基线前 32 条短信的 160 个概率。[队列入口](../runs/gpu2/run.py) · [审计脚本](../scripts/audit_reviewer.py)
+
+在物理 GPU 2 上以 `.venv-llm/bin/python runs/gpu2/run.py ablation-study` 复现实验。对严格采纳的训练行，`train --label-source original|governed` 控制硬目标，`--soft-supervision` / `--no-soft-supervision` 控制教师软监督，`--training-seed` 仅改变拟合随机数。队列使用验证集自动选择模型与预算，最后在既有短信测试集和固定版本的 ExAIS 接收短信上计时。用 `python -m scripts.governance_study --verify` 核验完整产物。
+
 下列命令使用单独的目录。`preflight` 适合先在服务器确认权重、分词器、CUDA 和反向传播。它从训练集各取一条正常与垃圾短信，对真实主干执行反传，检查决策头和 LoRA 得到有限且非零的梯度。
 
 ```bash

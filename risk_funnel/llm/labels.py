@@ -1,4 +1,8 @@
 from collections import Counter
+from contextlib import contextmanager
+import json
+import os
+from time import monotonic
 from types import SimpleNamespace
 
 from ..corpus import LABELS
@@ -59,7 +63,62 @@ class Ballot:
             return logits[:, -1, self.choices].float().softmax(-1)[:, 0 if self.reverse else 1].cpu().numpy()
 
 
+@contextmanager
+def ballot_directory(path, signature, resume):
+    if not resume:
+        with output_directory(path) as work:
+            yield work
+        return
+    import fcntl
+    if path.exists():
+        raise FileExistsError(path)
+    work = path.parent / ("." + path.name + ".voting")
+    work.mkdir(parents=True, exist_ok=True)
+    fd = os.open(work, os.O_RDONLY)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        if path.exists():
+            raise FileExistsError(path)
+        config = work / "signature.json"
+        if config.exists():
+            if read_json(config) != signature:
+                raise ValueError("Partial votes have different model, prompts, dataset, or inference settings")
+        else:
+            if (work / "votes.jsonl").exists():
+                raise ValueError("Partial votes missing inference signature")
+            pending = work / "signature.tmp"
+            write_json(pending, signature)
+            pending.replace(config)
+        yield work
+        work.rename(path)
+        (path / "signature.json").unlink()
+    finally:
+        os.close(fd)
+
+
+def ballot_prefix(path, rows):
+    """Validate complete pairs and drop only an interrupted final line."""
+    if not path.exists():
+        return 0
+    with path.open("rb+") as stream:
+        count = 0
+        while line := stream.readline():
+            if not line.endswith(b"\n"):
+                stream.truncate(stream.tell() - len(line))
+                break
+            vote = json.loads(line)
+            a, b = vote["spam_ab"], vote["spam_ba"]
+            if (count >= len(rows) or vote["id"] != rows[count]["id"]
+                    or not (0 <= a <= 1 and 0 <= b <= 1 and vote["spam"] == (a + b) / 2)):
+                raise ValueError(f"Invalid partial vote at row {count + 1}")
+            count += 1
+    return count
+
+
 def vote(args, cfg):
+    import gc
+    import torch
+    from accelerate.utils import get_max_memory
     from transformers import AutoModelForCausalLM, AutoTokenizer, Qwen3_5ForConditionalGeneration
     from .model import cuda_device, pretrained, resolve
 
@@ -70,24 +129,74 @@ def vote(args, cfg):
     factory = Qwen3_5ForConditionalGeneration if config.model_type == "qwen3_5" else AutoModelForCausalLM
     device_map = "auto" if args.shard else {"": device.index}
     batch_size = cfg["vote_batch_size"]
-    with output_directory(args.out) as out:
-        model = pretrained(factory, spec, device_map).eval()
-        tokenizer = AutoTokenizer.from_pretrained(spec["model"], revision=spec["revision"])
-        ballots = [Ballot(tokenizer, reverse, cfg["max_tokens"]) for reverse in (False, True)]
-        def predictions():
-            for start in range(0, len(rows), batch_size):
-                batch = rows[start:start + batch_size]
-                left, right = [b.spam(model, batch) for b in ballots]
+    group = args.layer_group_rows
+    if group is not None and (group < 1 or not args.shard or batch_size != 1
+                              or config.model_type != "qwen3_5" or torch.cuda.device_count() != 1):
+        raise ValueError("Layer grouping requires a positive group size, single visible GPU, "
+                         "Qwen3.5, --shard and singleton ballots")
+    memory = None
+    if args.gpu_memory_gib is not None:
+        if not args.shard or args.gpu_memory_gib < 1:
+            raise ValueError("A positive GPU placement budget requires --shard")
+        memory = get_max_memory()
+        for index in range(torch.cuda.device_count()):
+            memory[index] = min(memory[index], args.gpu_memory_gib * 2**30)
+    tokenizer = AutoTokenizer.from_pretrained(spec["model"], revision=spec["revision"])
+    ballots = [Ballot(tokenizer, reverse, cfg["max_tokens"]) for reverse in (False, True)]
+    meta = dict(role=args.role, base=spec, dataset_id=data.id,
+                method="AB+BA restricted next-token probability v1", max_tokens=cfg["max_tokens"])
+    signature = dict(**meta, batch_size=batch_size, prompt_sha256=digest(
+        [(b.prefix, b.suffix, b.choices) for b in ballots]), shard=args.shard, gpu_memory_gib=args.gpu_memory_gib)
+    with ballot_directory(args.out, signature, args.resume) as out:
+        path = out / "votes.jsonl"
+        offset = ballot_prefix(path, rows)
+        def collect(stream, start_row, stop_row, step, score):
+            timer = monotonic()
+            for start in range(start_row, stop_row, step):
+                batch = rows[start:min(start + step, stop_row)]
+                left, right = score(batch)
                 for row, a, b in zip(batch, left, right, strict=True):
-                    yield dict(id=row["id"], spam=float((float(a) + float(b)) / 2),
-                               spam_ab=float(a), spam_ba=float(b))
+                    a, b = float(a), float(b)
+                    if not (0 <= a <= 1 and 0 <= b <= 1):
+                        raise ValueError(f"Invalid order probabilities for {row['id']}")
+                    stream.write(json.dumps(dict(id=row["id"], spam=(a+b)/2, spam_ab=a, spam_ba=b),
+                                            allow_nan=False) + "\n")
                 done = start + len(batch)
-                if done == len(rows) or done // 256 != start // 256:
-                    print(f"{args.role}: {done}/{len(rows)} ballots", flush=True)
-        write_jsonl(out / "votes.jsonl", predictions())
-        write_json(out / "manifest.json", dict(role=args.role, base=spec, dataset_id=data.id,
-                   method="AB+BA restricted next-token probability v1", max_tokens=cfg["max_tokens"],
-                   rows=len(rows), sha256=fingerprint(out / "votes.jsonl")))
+                if done in (1, 32) or done == len(rows) or done // 64 != start // 64:
+                    print(f"{args.role}: {done}/{len(rows)} ballots, {monotonic()-timer:.1f}s since load, "
+                          f"peak {torch.cuda.max_memory_allocated()/2**30:.2f} GiB", flush=True)
+        reference_count = min(32, len(rows))
+        native_end = reference_count if group is not None else len(rows)
+        with path.open("a", encoding="utf-8", buffering=1) as stream:
+            if offset < native_end:
+                model = pretrained(factory, spec, device_map, max_memory=memory).eval()
+                print(f"{args.role} loaded; placement {dict(Counter(model.hf_device_map.values()))}, "
+                      f"resuming at {offset}/{len(rows)}", flush=True)
+                collect(stream, offset, native_end, batch_size,
+                        lambda batch: [b.spam(model, batch) for b in ballots])
+                del model
+                gc.collect()
+                torch.cuda.empty_cache()
+                offset = native_end
+            if group is not None:
+                from .offload import LayerwiseBallots
+                judge = LayerwiseBallots(pretrained(factory, spec, {"": "cpu"}).eval(), device)
+                reference = read_jsonl(path)[:reference_count]
+                start = monotonic()
+                for i in range(0, reference_count, group):
+                    stop = min(i + group, reference_count)
+                    left, right = judge.score(ballots, rows[i:stop])
+                    for row, a, b in zip(reference[i:stop], left, right, strict=True):
+                        if (a, b) != (row["spam_ab"], row["spam_ba"]):
+                            raise ValueError(f"Grouped singleton probabilities differ on reference {row['id']}: "
+                                             f"{(a, b)} vs {(row['spam_ab'], row['spam_ba'])}")
+                print(f"Exact reference match on {reference_count} AB+BA pairs in {monotonic()-start:.1f}s; "
+                      f"group {group}, resuming at {offset}", flush=True)
+                collect(stream, offset, len(rows), group, lambda batch: judge.score(ballots, batch))
+        info = dict(signature, rows=len(rows), sha256=fingerprint(path))
+        if group is not None:
+            info.update(layer_group_rows=group, exact_reference_pairs=reference_count)
+        write_json(out / "manifest.json", info)
 
 
 def order_stable(ballot):
