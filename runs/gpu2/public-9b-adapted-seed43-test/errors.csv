@@ -1,0 +1,15 @@
+id,question,reference,predicted,confidence,high_confidence,sender,text
+593175e8c6bae7ab9089,risk,ham,spam,0.9957486363949412,True,unknown,do you know what mallika sherawat did yesterday? find out now @ <url>
+43acbed1f76dd5213e46,risk,ham,spam,0.9949915359712029,True,unknown,hcl chennai requires freshers for voice process.excellent english needed.salary upto <#> .call ms.suman <#> for telephonic interview -via urltoken
+43acbed1f76dd5213e46,route,deliver,quarantine,0.993797126952489,True,unknown,hcl chennai requires freshers for voice process.excellent english needed.salary upto <#> .call ms.suman <#> for telephonic interview -via urltoken
+593175e8c6bae7ab9089,route,deliver,quarantine,0.9937581910671959,True,unknown,do you know what mallika sherawat did yesterday? find out now @ <url>
+77220104cf1e5834dc73,route,review,deliver,0.9917858071491058,True,saved,"do you realize that in about numtoken years, we'll have thousands of old ladies running around with tattoos?"
+6d0325d78f9d93e1c638,risk,spam,ham,0.9897006739207777,True,blocked,"accordingly. i repeat, just text the word ok on your mobile phone and send"
+77220104cf1e5834dc73,risk,spam,ham,0.989606674858512,True,saved,"do you realize that in about numtoken years, we'll have thousands of old ladies running around with tattoos?"
+545038a1607dcaba20bd,route,quarantine,deliver,0.9864864409460782,True,unknown,"hello darling how are you today? i would love to have a chat, why dont you tell me what you look like and what you are in to sexy?"
+cef3c3343d347c8f1a96,risk,ham,spam,0.986384947629093,True,saved,"it doesnt make sense to take it there unless its free. if you need to know more, urltoken"
+cef3c3343d347c8f1a96,route,deliver,review,0.981694935589595,True,saved,"it doesnt make sense to take it there unless its free. if you need to know more, urltoken"
+545038a1607dcaba20bd,risk,spam,ham,0.9802212103947563,True,unknown,"hello darling how are you today? i would love to have a chat, why dont you tell me what you look like and what you are in to sexy?"
+9ed1b2584530cc7c860d,route,review,deliver,0.9779756557945045,True,saved,for sale - arsenal dartboard. good condition but no doubles or trebles!
+9ed1b2584530cc7c860d,risk,spam,ham,0.9424835177888861,True,saved,for sale - arsenal dartboard. good condition but no doubles or trebles!
+2459821a986420c73102,risk,ham,spam,0.6356876660021047,False,saved,yeah sure thing mate haunt got all my stuff sorted but im going sound anyway promoting hex for .by the way who is this? dont know number. joke

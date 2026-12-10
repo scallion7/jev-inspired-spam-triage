@@ -1,0 +1,62 @@
+{
+  "artifact_id": "63e12c605bb531318123b378003990c539c8700266e32fd73c410e5692fb7bef",
+  "dataset_id": "28f3f03f84ebab4f8dc4312423201ef7a1561553ecc32ddae9fa92d972c7debe",
+  "decision": {
+    "any_record_flip": 0.006983240223463687,
+    "ece": 0.02918368062195984,
+    "flip": 0.0034916201117318434,
+    "joint_accuracy": 0.9483240223463687,
+    "question_accuracy": 0.9504189944134078,
+    "records": 716,
+    "risk_accuracy": 0.9497206703910615,
+    "risk_ece": 0.032022047804337074,
+    "risk_f1": 0.9467455621301775,
+    "route_accuracy": 0.9511173184357542,
+    "route_ece": 0.030741349100507426,
+    "route_macro_f1": 0.9487493629552946
+  },
+  "fp8_layers": 0,
+  "precision": "bf16",
+  "predictions_sha256": "28a3d1ec2c2d7a0f6264ba4d01901a703c8ae429e0006dc9964d69a05e567f56",
+  "risk_confusion": {
+    "accuracy": 0.9497206703910615,
+    "f1": 0.9467455621301775,
+    "fn": 30,
+    "fp": 6,
+    "n": 716,
+    "positives": 350,
+    "precision": 0.9815950920245399,
+    "recall": 0.9142857142857143,
+    "tn": 360,
+    "tp": 320
+  },
+  "same_risk_with_rule": {
+    "any_record_flip": 0.006983240223463687,
+    "ece": 0.029520157676225053,
+    "flip": 0.0032588454376163874,
+    "joint_accuracy": 0.9497206703910615,
+    "question_accuracy": 0.9511173184357542,
+    "records": 716,
+    "risk_accuracy": 0.9497206703910615,
+    "risk_ece": 0.032022047804337074,
+    "risk_f1": 0.9467455621301775,
+    "route_accuracy": 0.952513966480447,
+    "route_ece": 0.027018267548113237,
+    "route_macro_f1": 0.950531631880774
+  },
+  "split": "video_holdout",
+  "word_with_rule": {
+    "any_record_flip": null,
+    "ece": 0.013138203229256067,
+    "flip": null,
+    "joint_accuracy": 0.8798882681564246,
+    "question_accuracy": 0.88268156424581,
+    "records": 716,
+    "risk_accuracy": 0.8798882681564246,
+    "risk_ece": 0.013281968638048916,
+    "risk_f1": 0.8647798742138365,
+    "route_accuracy": 0.8854748603351955,
+    "route_ece": 0.012994437820462976,
+    "route_macro_f1": 0.881653220422427
+  }
+}

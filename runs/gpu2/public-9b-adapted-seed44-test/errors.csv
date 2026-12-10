@@ -1,0 +1,17 @@
+id,question,reference,predicted,confidence,high_confidence,sender,text
+6d0325d78f9d93e1c638,risk,spam,ham,0.9931058746771403,True,blocked,"accordingly. i repeat, just text the word ok on your mobile phone and send"
+545038a1607dcaba20bd,risk,spam,ham,0.9908469751858302,True,unknown,"hello darling how are you today? i would love to have a chat, why dont you tell me what you look like and what you are in to sexy?"
+545038a1607dcaba20bd,route,quarantine,deliver,0.9902214900616105,True,unknown,"hello darling how are you today? i would love to have a chat, why dont you tell me what you look like and what you are in to sexy?"
+77220104cf1e5834dc73,risk,spam,ham,0.9655803846574275,True,saved,"do you realize that in about numtoken years, we'll have thousands of old ladies running around with tattoos?"
+9ed1b2584530cc7c860d,route,review,deliver,0.9650114383883103,True,saved,for sale - arsenal dartboard. good condition but no doubles or trebles!
+77220104cf1e5834dc73,route,review,deliver,0.9640436747184798,True,saved,"do you realize that in about numtoken years, we'll have thousands of old ladies running around with tattoos?"
+cef3c3343d347c8f1a96,route,deliver,review,0.9543163772660718,True,saved,"it doesnt make sense to take it there unless its free. if you need to know more, urltoken"
+cef3c3343d347c8f1a96,risk,ham,spam,0.9477304144828707,True,saved,"it doesnt make sense to take it there unless its free. if you need to know more, urltoken"
+9ed1b2584530cc7c860d,risk,spam,ham,0.9152794715833725,True,saved,for sale - arsenal dartboard. good condition but no doubles or trebles!
+815d56b333e55c706ce1,route,review,deliver,0.9143526531359558,True,saved,"auction round numtoken . the highest bid is now moneytoken numtoken . next maximum bid is moneytoken numtoken . to bid, send bids e. g. numtoken (to bid moneytoken numtoken ) to numtoken . good luck."
+43acbed1f76dd5213e46,risk,ham,spam,0.8437810644096637,False,unknown,hcl chennai requires freshers for voice process.excellent english needed.salary upto <#> .call ms.suman <#> for telephonic interview -via urltoken
+43acbed1f76dd5213e46,route,deliver,quarantine,0.8053892359704093,False,unknown,hcl chennai requires freshers for voice process.excellent english needed.salary upto <#> .call ms.suman <#> for telephonic interview -via urltoken
+815d56b333e55c706ce1,risk,spam,ham,0.7491788340358118,False,saved,"auction round numtoken . the highest bid is now moneytoken numtoken . next maximum bid is moneytoken numtoken . to bid, send bids e. g. numtoken (to bid moneytoken numtoken ) to numtoken . good luck."
+98f1c20d8f90b2e3643e,route,review,deliver,0.6131541752271981,False,saved,life has never been this much fun and great until you came in. you made it truly special for me. i won't forget you! enjoy @ one gbp/sms
+2459821a986420c73102,risk,ham,spam,0.5944496983872025,False,saved,yeah sure thing mate haunt got all my stuff sorted but im going sound anyway promoting hex for .by the way who is this? dont know number. joke
+5ecbe814b4773252aed9,risk,ham,spam,0.5088679351046151,False,unknown,"a boy loved a gal. he propsd bt she didnt mind. he gv lv lttrs, bt her frnds threw thm. again d boy decided numtoken aproach d gal , dt time a truck was speeding towards d gal. wn it was about numtoken hit d girl,d boy ran like hell n saved her. she asked 'hw cn u run so fast?' d boy replied ""boost is d secret of my energy"" n instantly d girl shouted ""our energy"" n thy lived happily numtoken gthr drinking boost evrydy moral of d story:- i hv free msgs:d;): gud ni numtoken"

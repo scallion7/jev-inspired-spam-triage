@@ -210,16 +210,57 @@ def verify_study(run):
     return results
 
 
+def package_models(run, destination):
+    """Package the additional checkpoints declared by tracked model manifests."""
+    import gzip
+    import os
+    import tarfile
+    from pathlib import Path
+    from tempfile import NamedTemporaryFile
+    from risk_funnel.llm.model import manifest_for
+
+    selected = read_json(run / "ablation-selection/selection.json")["selected"]
+    names = [SOFT, SOFT + "-retrained", ORIGINAL, GOVERNED]
+    names.extend(model_name(arm, seed) for seed in SEEDS[1:] for arm in (PUBLIC, selected))
+    stored = {}
+    with NamedTemporaryFile(dir=destination.parent, delete=False) as staging:
+        temp = Path(staging.name)
+    try:
+        with temp.open("wb") as raw, gzip.GzipFile(filename="", fileobj=raw, mode="wb", mtime=0) as gz:
+            with tarfile.open(fileobj=gz, mode="w|") as archive:
+                for name in names:
+                    folder = run / name
+                    for path, sha in sorted(manifest_for(folder)["files"].items()):
+                        member = tarfile.TarInfo(f"runs/gpu2/{name}/{path}")
+                        member.mode = 0o644
+                        if sha in stored:
+                            member.type, member.linkname = tarfile.LNKTYPE, stored[sha]
+                            archive.addfile(member)
+                        else:
+                            file = folder / path
+                            member.size = file.stat().st_size
+                            with file.open("rb") as contents:
+                                archive.addfile(member, contents)
+                            stored[sha] = member.name
+        os.link(temp, destination)
+    finally:
+        temp.unlink(missing_ok=True)
+
+
 if __name__ == "__main__":
     import argparse
     import json
     from pathlib import Path
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run", type=Path, default=Path(__file__).resolve().parents[1] / "runs/gpu2")
-    parser.add_argument("--verify", action="store_true", help="verify all completed ablations and replications")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--verify", action="store_true", help="verify all completed ablations and replications")
+    mode.add_argument("--archive", type=Path, help="package manifest-verified checkpoint files into a new tar.gz")
     args = parser.parse_args()
     if args.verify:
         print(json.dumps(verify_study(args.run), indent=2))
+    elif args.archive:
+        package_models(args.run, args.archive)
     else:
         check_inputs(args.run)
         print(json.dumps({s: transitions(args.run, PUBLIC, SOFT, s) for s in ("test", "video_holdout")}, indent=2))

@@ -1,0 +1,112 @@
+{
+  "artifact_id": "63e12c605bb531318123b378003990c539c8700266e32fd73c410e5692fb7bef",
+  "base": {
+    "model": "Qwen/Qwen3.5-9B",
+    "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a"
+  },
+  "best_epoch": 3,
+  "cuda": "12.8",
+  "dataset_id": "28f3f03f84ebab4f8dc4312423201ef7a1561553ecc32ddae9fa92d972c7debe",
+  "device": "NVIDIA GeForce RTX 3090",
+  "files": {
+    "adapter/adapter_config.json": "07882365765d4bb4bcea963b4133e32c30fa7c39d714eefd73d40e61426a652b",
+    "adapter/adapter_model.safetensors": "42d76ef28655b191e84ca890d91151263cc0347eaf72f78235b4de2182b45ce8",
+    "fast/vocabulary.json": "a65a769783b4c32e3fe2840583345cd618d922baead8fd2c1017b5b36cb8e7b6",
+    "fast/weights.npz": "84648fc8de4fcb974bfa250f1d4a040335e53b870f8a0ece3cf484862af97626",
+    "head.safetensors": "cd0b7d54a2f062728ec69dee861ae3e1dc0712fe110fe1d222874091990679d9",
+    "tokenizer/chat_template.jinja": "a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715",
+    "tokenizer/tokenizer.json": "87a7830d63fcf43bf241c3c5242e96e62dd3fdc29224ca26fed8ea333db72de4",
+    "tokenizer/tokenizer_config.json": "5c5d35fa571bff9b1687a906a1f96756f44b8aae45381b5be94a2d66f6836546",
+    "training-ids.jsonl": "faece827a47d0b838fba63d9f0f822a807a1515b87a10e54b16eabfc12d416f0"
+  },
+  "history": [
+    {
+      "epoch": 1,
+      "sms_validation_joint": 0.9649122807017544,
+      "training_loss": 0.17561673874976574
+    },
+    {
+      "epoch": 2,
+      "sms_validation_joint": 0.9688109161793372,
+      "training_loss": 0.04256319563606868
+    },
+    {
+      "epoch": 3,
+      "sms_validation_joint": 0.9922027290448343,
+      "training_loss": 0.02487158596605018
+    }
+  ],
+  "host_backed": false,
+  "labels_id": "public",
+  "max_tokens": 384,
+  "options": [
+    [
+      "ham",
+      "personal or expected correspondence"
+    ],
+    [
+      "spam",
+      "unsolicited promotion or deceptive solicitation"
+    ],
+    [
+      "deliver",
+      "ordinary message and sender is not blocked"
+    ],
+    [
+      "review",
+      "spam from a saved contact"
+    ],
+    [
+      "quarantine",
+      "blocked sender or spam from an unknown sender"
+    ]
+  ],
+  "packages": {
+    "accelerate": "1.16.0",
+    "peft": "0.19.0",
+    "torch": "2.9.1",
+    "transformers": "5.4.0"
+  },
+  "parameters": 7946781184,
+  "parent_artifact": null,
+  "policy": "sms-routing-v1",
+  "prompt": "jev-sms-en-v1",
+  "recipe": {
+    "adapt_comments": true,
+    "alpha": 32,
+    "batch_size": 2,
+    "distill_weight": 0.2,
+    "epochs": 3,
+    "gradient_accumulation": 8,
+    "learning_rate": 0.0002,
+    "lora_dropout": 0.05,
+    "lora_modules": [
+      "q_proj",
+      "v_proj",
+      "in_proj_qkv",
+      "out_proj"
+    ],
+    "max_tokens": 384,
+    "rank": 16,
+    "seed": 43,
+    "student": {
+      "model": "Qwen/Qwen3.5-9B",
+      "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a"
+    }
+  },
+  "sizes": {
+    "sms_train": 3079,
+    "video_support": 256
+  },
+  "temperatures": {
+    "comments": [
+      2.47602342882625,
+      2.3007538601988546
+    ],
+    "sms": [
+      1.3848075794596142,
+      1.4540775945481172
+    ]
+  },
+  "trainable_parameters": 10096640
+}

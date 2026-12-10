@@ -114,3 +114,7 @@ python -m unittest discover -s tests -v
 - Almeida 与 Hidalgo 的 SMS Spam Collection 提供英文 `ham/spam` 标注，UCI 标注许可为 CC BY 4.0。本项目进行了文本规范化、去重及重新切分。[UCI 数据集](https://archive.ics.uci.edu/dataset/228/sms%2Bspam%2Bcollection) · [数据 DOI](https://doi.org/10.24432/C5CC84)
 - Google BERT-Tiny 使用 2 层、128 维、2 注意力头的英文预训练模型。基础权重许可为 Apache 2.0，下载版本固定至 `30b0a37`。[模型与许可](https://huggingface.co/google/bert_uncased_L-2_H-128_A-2/tree/30b0a37ccaaa32f332884b96992754e246e48c5f)
 - 版本管理包含代码、配置、测试和汇总证据。语料、逐条短信、模型权重、虚拟环境和运行缓存保存在本地忽略目录。[实验配置](experiment.json) · [可直接使用的简历描述](docs/resume.md)
+
+### 治理消融的独立短信复测
+
+已完成种子 42、43、44 的固定分区对照。在 513 条短信验证集选定 2% 的 9B 推理预算后，项目短信与独立 ExAIS 接收短信的两题全对率分别为 96.12% 和 59.06%。[消融与复测结果](reports/reviewer-audit/REPORT.md) · [治理模型权重与恢复包](https://github.com/scallion7/jev-inspired-spam-triage/releases/tag/qwen-governance-ablation)

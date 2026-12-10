@@ -134,3 +134,13 @@ HTTP 服务监听回环地址。另一个终端可用以下请求取得五项概
 curl -s http://127.0.0.1:8765/decide -H 'Content-Type: application/json' \
   -d '{"text":"Can we meet after lunch?","sender":"saved","domain":"sms"}'
 ```
+
+### 恢复治理消融与种子复验权重
+
+在项目根目录执行以下命令。附件按仓库中八份新增模型清单恢复 LoRA、决策头、分词器、词模型及训练 ID，相同内容在压缩包中使用硬链接。种子 42 的公开原标对照使用本页开头的公开基线附件。使用固定版本 9B 基座即可加载各检查点。[治理模型发布页](https://github.com/scallion7/jev-inspired-spam-triage/releases/tag/qwen-governance-ablation)
+
+```bash
+set -o pipefail
+gh release download qwen-governance-ablation --pattern qwen-governance-checkpoints.tar.gz --output - | tar -xz
+CUDA_VISIBLE_DEVICES='' .venv-llm/bin/python -m scripts.governance_study --verify
+```
