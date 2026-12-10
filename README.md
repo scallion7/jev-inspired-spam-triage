@@ -9,12 +9,15 @@
 | 数据与标签治理 | 模板去重、短信四分区、跨视频留出。两位评审模型各交换候选顺序打分，输出逐条投票、共识标签与可签署的分歧队列。 |
 | 决策训练 | 9B 主干覆盖全注意力和线性注意力的 LoRA 投影。读取五个候选位置的隐状态，用共享标量头打分、逐题归一化。风险题支持教师软监督。 |
 | 反馈与评测 | 优先回流风险误判，区分仅错处置的记录。从相同基座重训，在同一留出集报告新增正确、新增错误、联合准确率变化及按模板组抽样的区间。 |
-| 预算与量化 | 词模型初筛，按窗口上限把不确定消息送入 9B。比较各档实际调用量、识别质量、GPU 耗时与成本估算，支持对同一适配器运行 BF16／FP8 配对评测。 |
+| 预算与量化 | 词模型初筛，按窗口上限把不确定消息送入 9B。比较各档实际调用量、识别质量、推理显存和墙钟耗时。回训 9B 的 BF16 与 INT4 已在 GPU 2 完成七档配对。全量复判时 PyTorch 推理峰值显存从 15.08 GiB 降至 5.64 GiB，处理全部 1,032 条短信的耗时从 79.72 秒增至 188.12 秒。[质量与成本对照](reports/reviewer-audit/REPORT.md#回训后-9b-的量化与路由成本) |
 
 在 Linux GPU 服务器装好环境后，从仓库根目录运行以下命令。脚本依次执行真实教师打分、训练、回训、评测和成本实验。分阶段命令、单次反向传播预检和 FP8 配置见服务器指南。[服务器指南](docs/llm-server.md) · [实验配置](llm.json)
 
 ```bash
-bash scripts/run-llm.sh runs/qwen9b
+source .venv-llm/bin/activate
+CUDA_VISIBLE_DEVICES="$(nvidia-smi -i 2 --query-gpu=uuid --format=csv,noheader)" \
+    TEACHER_LAYER_GROUP_ROWS=32 STRICT_CONSENSUS=1 ADAPT_COMMENTS=1 \
+    bash scripts/run-llm.sh runs/qwen9b
 ```
 
 ## BERT 基线的跨域错例与修订

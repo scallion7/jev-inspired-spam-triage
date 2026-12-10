@@ -1,0 +1,273 @@
+{
+  "artifact_id": "c2d12ae89ece28d22374aa45b4b31d513e9c3f11aa2c8ce5729c2632b371c023",
+  "batch_size": 4,
+  "budgets": [
+    {
+      "budget": 0,
+      "decision": {
+        "any_record_flip": null,
+        "ece": 0.09391615686251362,
+        "flip": null,
+        "joint_accuracy": 0.9593023255813954,
+        "question_accuracy": 0.9617248062015504,
+        "records": 1032,
+        "risk_accuracy": 0.9593023255813954,
+        "risk_ece": 0.09886638693776724,
+        "risk_f1": 0.8609271523178808,
+        "route_accuracy": 0.9641472868217055,
+        "route_ece": 0.08896592678726008,
+        "route_macro_f1": 0.9317597358799906
+      },
+      "estimated_cny_per_10000": null,
+      "fast_rows": 1032,
+      "llm_rows": 0,
+      "messages_per_second": 38313.93583838962,
+      "rows": 1032,
+      "runs": [
+        {
+          "peak_allocated_bytes": 5749937152,
+          "seconds": 0.026943775126710534
+        },
+        {
+          "peak_allocated_bytes": 5749937152,
+          "seconds": 0.026935369009152055
+        },
+        {
+          "peak_allocated_bytes": 5749937152,
+          "seconds": 0.02498871390707791
+        }
+      ]
+    },
+    {
+      "budget": 0.02,
+      "decision": {
+        "any_record_flip": null,
+        "ece": 0.0923089921317251,
+        "flip": null,
+        "joint_accuracy": 0.9651162790697675,
+        "question_accuracy": 0.9670542635658915,
+        "records": 1032,
+        "risk_accuracy": 0.9651162790697675,
+        "risk_ece": 0.0971985834993283,
+        "risk_f1": 0.8791946308724832,
+        "route_accuracy": 0.9689922480620154,
+        "route_ece": 0.08741940076412194,
+        "route_macro_f1": 0.9407589250068046
+      },
+      "estimated_cny_per_10000": null,
+      "fast_rows": 1032,
+      "llm_rows": 20,
+      "messages_per_second": 289.897337258738,
+      "rows": 1032,
+      "runs": [
+        {
+          "peak_allocated_bytes": 5854597120,
+          "seconds": 3.559880921151489
+        },
+        {
+          "peak_allocated_bytes": 5854597120,
+          "seconds": 3.653399229981005
+        },
+        {
+          "peak_allocated_bytes": 5854597120,
+          "seconds": 3.5574688559863716
+        }
+      ]
+    },
+    {
+      "budget": 0.05,
+      "decision": {
+        "any_record_flip": null,
+        "ece": 0.08587691792901773,
+        "flip": null,
+        "joint_accuracy": 0.9699612403100775,
+        "question_accuracy": 0.9718992248062015,
+        "records": 1032,
+        "risk_accuracy": 0.9699612403100775,
+        "risk_ece": 0.09048445784294008,
+        "risk_f1": 0.89419795221843,
+        "route_accuracy": 0.9738372093023255,
+        "route_ece": 0.08126937801509562,
+        "route_macro_f1": 0.9499943294116986
+      },
+      "estimated_cny_per_10000": null,
+      "fast_rows": 1032,
+      "llm_rows": 51,
+      "messages_per_second": 101.37730424628019,
+      "rows": 1032,
+      "runs": [
+        {
+          "peak_allocated_bytes": 5956103168,
+          "seconds": 9.892368252854794
+        },
+        {
+          "peak_allocated_bytes": 5956103168,
+          "seconds": 10.230330740101635
+        },
+        {
+          "peak_allocated_bytes": 5956103168,
+          "seconds": 10.179793274961412
+        }
+      ]
+    },
+    {
+      "budget": 0.1,
+      "decision": {
+        "any_record_flip": null,
+        "ece": 0.0742653066891332,
+        "flip": null,
+        "joint_accuracy": 0.9748062015503876,
+        "question_accuracy": 0.9757751937984496,
+        "records": 1032,
+        "risk_accuracy": 0.9748062015503876,
+        "risk_ece": 0.07859080716141631,
+        "risk_f1": 0.9103448275862069,
+        "route_accuracy": 0.9767441860465116,
+        "route_ece": 0.0699398062168502,
+        "route_macro_f1": 0.9553185671315285
+      },
+      "estimated_cny_per_10000": null,
+      "fast_rows": 1032,
+      "llm_rows": 103,
+      "messages_per_second": 54.892966797012555,
+      "rows": 1032,
+      "runs": [
+        {
+          "peak_allocated_bytes": 5956103168,
+          "seconds": 18.28237668192014
+        },
+        {
+          "peak_allocated_bytes": 5956103168,
+          "seconds": 18.90132619207725
+        },
+        {
+          "peak_allocated_bytes": 5956103168,
+          "seconds": 18.80022269184701
+        }
+      ]
+    },
+    {
+      "budget": 0.2,
+      "decision": {
+        "any_record_flip": null,
+        "ece": 0.054730709560644256,
+        "flip": null,
+        "joint_accuracy": 0.9748062015503876,
+        "question_accuracy": 0.9772286821705426,
+        "records": 1032,
+        "risk_accuracy": 0.9767441860465116,
+        "risk_ece": 0.057769437206139154,
+        "risk_f1": 0.9172413793103448,
+        "route_accuracy": 0.9777131782945736,
+        "route_ece": 0.05529839123510634,
+        "route_macro_f1": 0.9544566199781838
+      },
+      "estimated_cny_per_10000": null,
+      "fast_rows": 1032,
+      "llm_rows": 206,
+      "messages_per_second": 26.965298054513305,
+      "rows": 1032,
+      "runs": [
+        {
+          "peak_allocated_bytes": 6054082048,
+          "seconds": 38.2714108300861
+        },
+        {
+          "peak_allocated_bytes": 6054082048,
+          "seconds": 38.25477452296764
+        },
+        {
+          "peak_allocated_bytes": 6054082048,
+          "seconds": 38.534438172820956
+        }
+      ]
+    },
+    {
+      "budget": 0.4,
+      "decision": {
+        "any_record_flip": null,
+        "ece": 0.026539109951918344,
+        "flip": null,
+        "joint_accuracy": 0.9718992248062015,
+        "question_accuracy": 0.9743217054263565,
+        "records": 1032,
+        "risk_accuracy": 0.9738372093023255,
+        "risk_ece": 0.0275186800022632,
+        "risk_f1": 0.9084745762711864,
+        "route_accuracy": 0.9748062015503876,
+        "route_ece": 0.03042824294555211,
+        "route_macro_f1": 0.9479454509942316
+      },
+      "estimated_cny_per_10000": null,
+      "fast_rows": 1032,
+      "llm_rows": 412,
+      "messages_per_second": 13.671662324829436,
+      "rows": 1032,
+      "runs": [
+        {
+          "peak_allocated_bytes": 6054082048,
+          "seconds": 75.63164994004183
+        },
+        {
+          "peak_allocated_bytes": 6054082048,
+          "seconds": 75.09847975196317
+        },
+        {
+          "peak_allocated_bytes": 6054082048,
+          "seconds": 75.48460278497078
+        }
+      ]
+    },
+    {
+      "budget": 1.0,
+      "decision": {
+        "any_record_flip": null,
+        "ece": 0.015609153292895833,
+        "flip": null,
+        "joint_accuracy": 0.9709302325581395,
+        "question_accuracy": 0.9733527131782945,
+        "records": 1032,
+        "risk_accuracy": 0.9728682170542635,
+        "risk_ece": 0.016903201692770754,
+        "risk_f1": 0.9054054054054054,
+        "route_accuracy": 0.9738372093023255,
+        "route_ece": 0.019182764029618358,
+        "route_macro_f1": 0.9450501713301583
+      },
+      "estimated_cny_per_10000": null,
+      "fast_rows": 0,
+      "llm_rows": 1032,
+      "messages_per_second": 5.4858895606829385,
+      "rows": 1032,
+      "runs": [
+        {
+          "peak_allocated_bytes": 6054082048,
+          "seconds": 187.26677786605433
+        },
+        {
+          "peak_allocated_bytes": 6054082048,
+          "seconds": 188.11898937891237
+        },
+        {
+          "peak_allocated_bytes": 6054082048,
+          "seconds": 188.5238245211076
+        }
+      ]
+    }
+  ],
+  "cny_per_hour": null,
+  "cuda": "12.8",
+  "dataset_id": "28f3f03f84ebab4f8dc4312423201ef7a1561553ecc32ddae9fa92d972c7debe",
+  "device": "NVIDIA GeForce RTX 3090",
+  "fp8_layers": 0,
+  "int4_layers": 200,
+  "precision": "int4",
+  "split": "test",
+  "torch": "2.9.1+cu128",
+  "warm_single_request_ms": {
+    "n": 100,
+    "p50": 205.9645450208336,
+    "p95": 276.2268065242097
+  },
+  "window": 100
+}

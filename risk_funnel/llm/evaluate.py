@@ -39,8 +39,11 @@ def eval_report(args, cfg):
     with output_directory(args.out) as out:
         data, runtime, rows, temp = context(args)
         y = [r["target"] for r in rows]
-        views = [probabilities(runtime.scores(rows, cfg["eval_batch_size"], order), temp)
-                 for order in (STANDARD, *PERMUTATIONS)]
+        views = []
+        orders = (STANDARD, *PERMUTATIONS)
+        for index, order in enumerate(orders, start=1):
+            views.append(probabilities(runtime.scores(rows, cfg["eval_batch_size"], order), temp))
+            print(f"{args.precision} {args.split}: {len(rows)} rows, order {index}/{len(orders)}", flush=True)
         result = summarize(y, views)
         senders = [r["sender"] for r in rows]
         explicit = [policy_probabilities(v[:, :2], senders) for v in views]
@@ -51,7 +54,7 @@ def eval_report(args, cfg):
         export_errors(rows, preds, cfg["high_confidence"], out / "errors.csv")
         write_json(out / "report.json", dict(
             artifact_id=runtime.meta["artifact_id"], dataset_id=data.id, split=args.split, precision=args.precision,
-            fp8_layers=runtime.fp8_layers, predictions_sha256=fingerprint(out / "predictions.jsonl"),
+            fp8_layers=runtime.fp8_layers, int4_layers=runtime.int4_layers, predictions_sha256=fingerprint(out / "predictions.jsonl"),
             decision=result, risk_confusion=metrics(np.array(y)[:, 0], answers(views[0])[:, 0]),
             same_risk_with_rule=summarize(y, explicit), word_with_rule=summarize(y, [word])))
 
@@ -163,6 +166,46 @@ def funnel(args, cfg):
             times.append(1000 * (perf_counter() - start))
         write_json(out / "funnel.json", dict(dataset_id=data.id, split=args.split, artifact_id=runtime.meta["artifact_id"],
                    precision=args.precision, device=torch.cuda.get_device_name(device), torch=str(torch.__version__),
-                   cuda=torch.version.cuda, fp8_layers=runtime.fp8_layers, cny_per_hour=args.cny_per_hour,
+                   cuda=torch.version.cuda, fp8_layers=runtime.fp8_layers, int4_layers=runtime.int4_layers,
+                   host_backed=any(p.device.type == "cpu" for p in runtime.model.backbone.parameters()),
+                   cny_per_hour=args.cny_per_hour,
                    window=cfg["window"], batch_size=cfg["eval_batch_size"], warm_single_request_ms=dict(n=len(times),
                    p50=median(times), p95=float(np.quantile(times, .95))), budgets=list(results[b] for b in records)))
+
+
+def compare_funnels(args):
+    files = [folder / "funnel.json" for folder in (args.left, args.right)]
+    a, b = map(read_json, files)
+    for key in ("artifact_id", "dataset_id", "split", "device", "torch", "cuda",
+                "batch_size", "window", "cny_per_hour"):
+        if a[key] != b[key]:
+            raise ValueError(f"Funnel comparison requires matching {key}")
+    if a.get("host_backed") or b.get("host_backed"):
+        raise ValueError("Precision cost comparison requires GPU-resident projections")
+    quant = b["precision"]
+    if a["precision"] != "bf16" or quant not in ("fp8", "int4") or b[f"{quant}_layers"] <= 0:
+        raise ValueError("Expected BF16 and a converted checkpoint")
+    reference, candidate = [{row["budget"]: row for row in run["budgets"]} for run in (a, b)]
+    if reference.keys() != candidate.keys() or not {0, 1} <= reference.keys():
+        raise ValueError("Funnel budget grids differ or lack endpoints")
+    deltas = []
+    for budget in sorted(reference):
+        left, right = reference[budget], candidate[budget]
+        if (any(left[key] != right[key] for key in ("rows", "llm_rows", "fast_rows"))
+                or len(left["runs"]) != len(right["runs"])):
+            raise ValueError(f"Unmatched traffic or timing repetitions at budget {budget}")
+        seconds_a, seconds_b = [median(r["seconds"] for r in row["runs"]) for row in (left, right)]
+        peak_a, peak_b = [max(r["peak_allocated_bytes"] for r in row["runs"]) for row in (left, right)]
+        seconds_delta = 10000 * (seconds_b - seconds_a) / left["rows"]
+        rate = a["cny_per_hour"]
+        deltas.append(dict(budget=budget, joint_accuracy_delta=right["decision"]["joint_accuracy"]
+                           - left["decision"]["joint_accuracy"], throughput_ratio=seconds_a / seconds_b,
+                           peak_allocated_bytes_delta=peak_b - peak_a, seconds_delta_per_10000=seconds_delta,
+                           estimated_cny_delta_per_10000=None if rate is None else seconds_delta * rate / 3600))
+    la, lb = (report["warm_single_request_ms"] for report in (a, b))
+    if la["n"] != lb["n"]:
+        raise ValueError("Unmatched singleton latency sample counts")
+    with output_directory(args.out) as out:
+        write_json(out / "comparison.json", dict(artifact_id=a["artifact_id"], dataset_id=a["dataset_id"],
+                   split=a["split"], precisions=[a["precision"], quant], funnel_sha256=[fingerprint(p) for p in files],
+                   latency_delta_ms={key: lb[key] - la[key] for key in ("p50", "p95")}, budgets=deltas))

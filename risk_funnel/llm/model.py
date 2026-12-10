@@ -113,17 +113,64 @@ def manifest_for(directory):
     return info
 
 
+PROJECTIONS = {"q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj",
+               "in_proj_qkv", "in_proj_z", "out_proj"}
+
+
+def projections(backbone):
+    return [(name, module) for name, module in backbone.named_modules()
+            if isinstance(module, nn.Linear) and name.rsplit(".", 1)[-1] in PROJECTIONS]
+
+
+class Int4Linear(nn.Module):
+    """BF16 activations, packed four-bit weights and groupwise BF16 scales and offsets."""
+
+    group_size = 128
+
+    @torch.no_grad()
+    def __init__(self, linear):
+        super().__init__()
+        self.out_features, self.in_features = linear.weight.shape
+        groups = linear.weight.detach().float().reshape(self.out_features, -1, self.group_size)
+        low, high = torch.aminmax(groups, dim=-1)
+        scales = ((high - low) / 15).bfloat16()
+        offsets = (low + 8 * scales.float()).bfloat16()
+        # Constant groups decode to their offset for any code.
+        divisor = torch.where(scales > 0, scales.float(), 1.)
+        codes = ((groups - offsets.float().unsqueeze(-1)) / divisor.unsqueeze(-1) + 8)
+        codes = codes.round_().clamp_(0, 15).to(torch.uint8).view_as(linear.weight)
+        byte_pairs = (codes[:, ::2] << 4) | codes[:, 1::2]
+        self.register_buffer("packed", torch.ops.aten._convert_weight_to_int4pack(byte_pairs, 8))
+        self.register_buffer("scales_offsets", torch.stack((scales, offsets), -1).transpose(0, 1).contiguous())
+        self.register_buffer("bias", linear.bias.detach() if linear.bias is not None else None)
+
+    def forward(self, x):
+        flat = x.reshape(-1, self.in_features).contiguous()
+        output = torch.ops.aten._weight_int4pack_mm(flat, self.packed, self.group_size, self.scales_offsets)
+        if self.bias is not None:
+            output = output + self.bias
+        return output.reshape(*x.shape[:-1], self.out_features)
+
+
+def int4(backbone, device):
+    if torch.cuda.get_device_capability(device) < (8, 0):
+        raise RuntimeError("Packed CUDA INT4 with BF16 activations requires SM80+")
+    selected = [name for name, layer in projections(backbone)
+                if layer.in_features % Int4Linear.group_size == 0 and layer.out_features % 8 == 0]
+    if not selected:
+        raise ValueError("No eligible text projections for INT4")
+    for name in selected:
+        backbone.set_submodule(name, Int4Linear(backbone.get_submodule(name)))
+    return len(selected)
+
+
 def fp8(backbone, device):
     from torchao.quantization import Float8DynamicActivationFloat8WeightConfig, quantize_
 
     if torch.cuda.get_device_capability(device) < (8, 9):
         raise RuntimeError("FP8 requires SM89+ support and compatible CUDA kernels")
-    # Exclude embeddings, normalization, the state-space recurrence and the FP32 decision head.
-    names = {"q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj",
-             "in_proj_qkv", "in_proj_z", "out_proj"}
-    eligible = {name: module for name, module in backbone.named_modules() if
-                isinstance(module, nn.Linear) and name.rsplit(".", 1)[-1] in names and
-                module.in_features % 16 == module.out_features % 16 == 0}
+    eligible = {name: module for name, module in projections(backbone)
+                if module.in_features % 16 == module.out_features % 16 == 0}
     if not eligible:
         raise ValueError("No eligible text projections for FP8")
     previous = {name: type(m.weight) for name, m in eligible.items()}
@@ -137,18 +184,21 @@ def fp8(backbone, device):
 
 class Runtime:
     def __init__(self, directory, precision="bf16", *, manifest=None):
+        if precision not in ("bf16", "int4", "fp8"):
+            raise ValueError(f"Unknown inference precision: {precision}")
         if precision != "bf16" and os.environ.get("JEV_OFFLOAD_STUDENT") == "1":
             raise ValueError("Host-backed student projections support BF16 inference")
         self.meta = manifest if manifest is not None else manifest_for(directory)
         self.device = cuda_device()
         decoder, width, _ = base(self.meta["base"], self.device)
         adapter = PeftModel.from_pretrained(decoder, str(directory / "adapter"), is_trainable=False)
-        # Identical merged reference for BF16/FP8; conversion happens after LoRA merge.
+        # Identical merged reference for each precision; conversion happens after LoRA merge.
         merged = adapter.merge_and_unload()
         del adapter
         self.model = DecisionModel(merged, width, self.device).eval()
         self.model.head.load_state_dict(load_file(str(directory / "head.safetensors")))
         self.fp8_layers = fp8(merged, self.device) if precision == "fp8" else 0
+        self.int4_layers = int4(merged, self.device) if precision == "int4" else 0
         self.precision = precision
         self.codec = Codec(AutoTokenizer.from_pretrained(directory / "tokenizer"), self.meta["max_tokens"])
 

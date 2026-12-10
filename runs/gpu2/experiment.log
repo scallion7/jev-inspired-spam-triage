@@ -581,3 +581,24 @@ The fast path is not available because one of the required library is not instal
 2026-12-10T22:01:01+08:00 starting governed-9b-adapted-consensus-hard-budget budget-study --data /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/data --out /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/governed-9b-adapted-consensus-hard-budget --model /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/governed-9b-adapted-consensus-hard
 The fast path is not available because one of the required library is not installed. Falling back to torch implementation. To install follow https://github.com/fla-org/flash-linear-attention#installation and https://github.com/Dao-AILab/causal-conv1d
 2026-12-10T22:18:19+08:00 finished budget-study elapsed_seconds 1037.8 peak_allocated_GiB 15.078
+2026-12-10T22:54:45+08:00 starting governed-9b-adapted-retrained-int4-funnel funnel --data /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/data --out /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/governed-9b-adapted-retrained-int4-funnel --model /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/governed-9b-adapted-retrained --precision int4
+The fast path is not available because one of the required library is not installed. Falling back to torch implementation. To install follow https://github.com/fla-org/flash-linear-attention#installation and https://github.com/Dao-AILab/causal-conv1d
+2026-12-10T23:12:20+08:00 finished funnel elapsed_seconds 1055.6 peak_allocated_GiB 5.412
+2026-12-10T23:12:21+08:00 starting governed-9b-adapted-retrained-int4-test evaluate --data /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/data --out /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/governed-9b-adapted-retrained-int4-test --model /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/governed-9b-adapted-retrained --precision int4 --split test
+The fast path is not available because one of the required library is not installed. Falling back to torch implementation. To install follow https://github.com/fla-org/flash-linear-attention#installation and https://github.com/Dao-AILab/causal-conv1d
+int4 test: 1032 rows, order 1/4
+int4 test: 1032 rows, order 2/4
+int4 test: 1032 rows, order 3/4
+int4 test: 1032 rows, order 4/4
+2026-12-10T23:25:05+08:00 finished evaluate elapsed_seconds 764.0 peak_allocated_GiB 15.27
+2026-12-10T23:25:07+08:00 starting governed-9b-adapted-retrained-int4-delta-test compare --data /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/data --out /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/governed-9b-adapted-retrained-int4-delta-test --split test --left /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/governed-9b-adapted-retrained-test --right /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/governed-9b-adapted-retrained-int4-test
+2026-12-10T23:25:08+08:00 finished compare elapsed_seconds 1.1
+2026-12-10T23:25:08+08:00 starting governed-9b-adapted-retrained-int4-video_holdout evaluate --data /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/data --out /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/governed-9b-adapted-retrained-int4-video_holdout --model /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/governed-9b-adapted-retrained --precision int4 --split video_holdout
+The fast path is not available because one of the required library is not installed. Falling back to torch implementation. To install follow https://github.com/fla-org/flash-linear-attention#installation and https://github.com/Dao-AILab/causal-conv1d
+int4 video_holdout: 716 rows, order 1/4
+int4 video_holdout: 716 rows, order 2/4
+int4 video_holdout: 716 rows, order 3/4
+int4 video_holdout: 716 rows, order 4/4
+2026-12-10T23:35:14+08:00 finished evaluate elapsed_seconds 606.3 peak_allocated_GiB 15.27
+2026-12-10T23:35:15+08:00 starting governed-9b-adapted-retrained-int4-delta-video_holdout compare --data /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/data --out /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/governed-9b-adapted-retrained-int4-delta-video_holdout --split video_holdout --left /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/governed-9b-adapted-retrained-video_holdout --right /home/mxc/projects/jev-inspired-spam-triage/runs/gpu2/governed-9b-adapted-retrained-int4-video_holdout
+2026-12-10T23:35:16+08:00 finished compare elapsed_seconds 1.0

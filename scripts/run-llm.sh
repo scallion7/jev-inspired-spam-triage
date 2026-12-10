@@ -7,6 +7,12 @@ if [[ $# -ne 1 ]]; then
 fi
 cd "$(dirname "$0")/.."
 run=$1
+quant_precision=${QUANT_PRECISION:-int4}
+if [[ ${WITH_FP8:-0} == 1 && -z ${QUANT_PRECISION:-} ]]; then quant_precision=fp8; fi
+case "$quant_precision" in
+    int4|fp8|none) ;;
+    *) echo "QUANT_PRECISION must be int4, fp8 or none" >&2; exit 2 ;;
+esac
 mkdir -p "$(dirname "$run")"
 mkdir "$run"
 cp "${LLM_CONFIG:-llm.json}" "$run/config.json"
@@ -16,6 +22,7 @@ jev() {
 }
 
 judge_args=()
+govern_args=()
 train_args=()
 price_args=()
 splits=(test video_holdout)
@@ -27,13 +34,18 @@ else
 fi
 if [[ -n ${CNY_PER_HOUR:-} ]]; then price_args+=(--cny-per-hour "$CNY_PER_HOUR"); fi
 
+teacher_args=("${judge_args[@]}")
+if [[ ${TEACHER_LAYER_GROUP_ROWS:-} ]]; then
+    teacher_args=(--shard --gpu-memory-gib "${TEACHER_GPU_GIB:-21}" --layer-group-rows "$TEACHER_LAYER_GROUP_ROWS")
+fi
+if [[ ${STRICT_CONSENSUS:-0} == 1 ]]; then govern_args+=(--require-order-agreement); fi
+
 data="$run/data"
 ledger="$run/governance"
 jev prepare --out "$data"
-for role in teacher reviewer; do
-    jev vote --role "$role" --data "$data" --out "$run/$role" "${judge_args[@]}"
-done
-jev govern --data "$data" --teacher "$run/teacher" --reviewer "$run/reviewer" --out "$ledger"
+jev vote --role teacher --data "$data" --out "$run/teacher" "${teacher_args[@]}"
+jev vote --role reviewer --data "$data" --out "$run/reviewer" "${judge_args[@]}"
+jev govern --data "$data" --teacher "$run/teacher" --reviewer "$run/reviewer" --out "$ledger" "${govern_args[@]}"
 jev train --data "$data" --governance "$ledger" --out "$run/round-1" "${train_args[@]}"
 for split in "${splits[@]}"; do
     jev evaluate --data "$data" --model "$run/round-1" --split "$split" --out "$run/round-1-$split"
@@ -52,14 +64,16 @@ if (( selected > 0 )); then
     done
 fi
 jev funnel --data "$data" --model "$run/$candidate" --out "$run/bf16-funnel" "${price_args[@]}"
-if [[ ${WITH_FP8:-0} == 1 ]]; then
+if [[ $quant_precision != none ]]; then
     for split in "${splits[@]}"; do
-        jev evaluate --data "$data" --model "$run/$candidate" --precision fp8 \
-            --split "$split" --out "$run/fp8-$split"
+        jev evaluate --data "$data" --model "$run/$candidate" --precision "$quant_precision" \
+            --split "$split" --out "$run/$quant_precision-$split"
         jev compare --data "$data" --split "$split" --left "$run/$candidate-$split" \
-            --right "$run/fp8-$split" --out "$run/precision-delta-$split"
+            --right "$run/$quant_precision-$split" --out "$run/precision-delta-$split"
     done
-    jev funnel --data "$data" --model "$run/$candidate" --precision fp8 \
-        --out "$run/fp8-funnel" "${price_args[@]}"
+    jev funnel --data "$data" --model "$run/$candidate" --precision "$quant_precision" \
+        --out "$run/$quant_precision-funnel" "${price_args[@]}"
+    jev compare-funnels --left "$run/bf16-funnel" --right "$run/$quant_precision-funnel" \
+        --out "$run/precision-delta-funnel"
 fi
 echo "Reports: $run    Inference artifact: $run/$candidate"

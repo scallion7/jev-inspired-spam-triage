@@ -1,0 +1,63 @@
+{
+  "artifact_id": "c2d12ae89ece28d22374aa45b4b31d513e9c3f11aa2c8ce5729c2632b371c023",
+  "dataset_id": "28f3f03f84ebab4f8dc4312423201ef7a1561553ecc32ddae9fa92d972c7debe",
+  "decision": {
+    "any_record_flip": 0.03212290502793296,
+    "ece": 0.07772253007610014,
+    "flip": 0.01303538175046555,
+    "joint_accuracy": 0.9203910614525139,
+    "question_accuracy": 0.9259776536312849,
+    "records": 716,
+    "risk_accuracy": 0.9287709497206704,
+    "risk_ece": 0.06311679356528344,
+    "risk_f1": 0.9216589861751152,
+    "route_accuracy": 0.9231843575418994,
+    "route_ece": 0.09548029323753293,
+    "route_macro_f1": 0.9207832479754078
+  },
+  "fp8_layers": 0,
+  "int4_layers": 200,
+  "precision": "int4",
+  "predictions_sha256": "a1caaa50edbe8df6a538bb5c5587349370a2943c43c309a251a69ca3bdde2e1c",
+  "risk_confusion": {
+    "accuracy": 0.9287709497206704,
+    "f1": 0.9216589861751152,
+    "fn": 50,
+    "fp": 1,
+    "n": 716,
+    "positives": 350,
+    "precision": 0.9966777408637874,
+    "recall": 0.8571428571428571,
+    "tn": 365,
+    "tp": 300
+  },
+  "same_risk_with_rule": {
+    "any_record_flip": 0.0223463687150838,
+    "ece": 0.05907691231657094,
+    "flip": 0.01303538175046555,
+    "joint_accuracy": 0.9287709497206704,
+    "question_accuracy": 0.9301675977653632,
+    "records": 716,
+    "risk_accuracy": 0.9287709497206704,
+    "risk_ece": 0.06311679356528344,
+    "risk_f1": 0.9216589861751152,
+    "route_accuracy": 0.9315642458100558,
+    "route_ece": 0.05503703106785833,
+    "route_macro_f1": 0.9286504898005599
+  },
+  "split": "video_holdout",
+  "word_with_rule": {
+    "any_record_flip": null,
+    "ece": 0.04614037312498399,
+    "flip": null,
+    "joint_accuracy": 0.8854748603351955,
+    "question_accuracy": 0.888268156424581,
+    "records": 716,
+    "risk_accuracy": 0.8854748603351955,
+    "risk_ece": 0.050598952445032375,
+    "risk_f1": 0.8714733542319749,
+    "route_accuracy": 0.8910614525139665,
+    "route_ece": 0.04168179380493569,
+    "route_macro_f1": 0.8878385601066375
+  }
+}

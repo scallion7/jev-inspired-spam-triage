@@ -244,3 +244,11 @@ Qwen3.5-27B 在物理 GPU 2 上完成 3,587 条短信、共 7,174 次选项打�
 | ExAIS 接收短信 | 100% | 2689 / 2689 | 59.84% | 749 / 326 | 63.27% | 226.708 |
 
 项目短信留出集用于过往实验。ExAIS 接收短信在固定预算后进行首次评分，覆盖独立来源和不同类别比例。[预算与逐次计时](../../runs/gpu2/governed-9b-adapted-consensus-hard-budget/budget.json) · [逐条预测与实际路由](../../runs/gpu2/governed-9b-adapted-consensus-hard-budget/predictions.jsonl) · [训练产物下载](https://github.com/scallion7/jev-inspired-spam-triage/releases/tag/qwen-governance-ablation)
+
+## 回训后 9B 的量化与路由成本
+
+采用上一轮加入 2 条反馈错例的 9B 检查点。两种精度共享模型权重来源、温度、词模型、预算和 1,032 条留出短信。均在 RTX 3090 上以批大小 4 推理，按 100 条消息分窗。INT4 将 200 个投影转换为打包的四位权重，激活保留 BF16。两个精度各自预热，七档预算各计时三次，报告整批墙钟中位数与推理阶段最高的 PyTorch 已分配显存。[BF16 原始计时](../../runs/gpu2/governed-9b-adapted-retrained-funnel/funnel.json) · [INT4 原始计时](../../runs/gpu2/governed-9b-adapted-retrained-int4-funnel/funnel.json) · [逐预算配对差值](../../runs/gpu2/governed-9b-adapted-retrained-int4-delta-funnel/comparison.json)
+
+全量进入 9B 时，峰值显存由 15.08 GiB 降至 5.64 GiB，整批耗时由 79.72 秒增至 188.12 秒。100 条预热后单请求的 P50 由 184.28 ms 增至 205.96 ms，P95 由 187.30 ms 增至 276.23 ms。2% 预算下，两种精度都实际将 20 条短信送入 9B，联合准确率依次为 96.61% 和 96.51%，整批耗时依次为 2.06 秒和 3.56 秒。2% 在这里是固定网格的一档，上节通过验证集选定 2% 的实验使用另一份检查点。未提供整机租价，本次成本以实测耗时、显存和调用量表示。当前实现从 BF16 加载后现场转换，独立短信 INT4 评测从加载到结束的进程峰值为 15.27 GiB，启动时仍需为转换留出显存。[运行日志](../../runs/gpu2/experiment.log)
+
+标准选项顺序下，短信上两种精度的两题全对率依次为 96.90% 和 97.09%，量化后 5 条由错变对、3 条由对变错。716 条留出留言上的两题全对率依次为 91.62% 和 92.04%，8 条由错变对、5 条由对变错。两组准确率差的模板族配对 95% 区间均跨零。短信 ECE 从 0.0049 升至 0.0156，留言 ECE 从 0.0567 升至 0.0777，换用量化模型时需关注置信度。两种精度均保留每条消息四种选项顺序的预测。[短信精度对照](../../runs/gpu2/governed-9b-adapted-retrained-int4-delta-test/comparison.json) · [留言精度对照](../../runs/gpu2/governed-9b-adapted-retrained-int4-delta-video_holdout/comparison.json)

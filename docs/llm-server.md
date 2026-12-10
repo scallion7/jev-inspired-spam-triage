@@ -30,17 +30,23 @@ python -m risk_funnel.llm --help
 ## 一次跑完整个流程
 
 ```bash
-bash scripts/run-llm.sh runs/qwen9b
+source .venv-llm/bin/activate
+CUDA_VISIBLE_DEVICES="$(nvidia-smi -i 2 --query-gpu=uuid --format=csv,noheader)" \
+    TEACHER_LAYER_GROUP_ROWS=32 STRICT_CONSENSUS=1 ADAPT_COMMENTS=1 \
+    bash scripts/run-llm.sh runs/qwen9b
 ```
 
-脚本使用新的输出目录，将实际配置保存为 `config.json`。依次运行清洗、双模型复核、初训、首轮评测、反馈挖掘、回训、配对比较、预算实验。没有可回训错例时直接测首轮模型。脚本的最后一行给出推理模型目录。训练中断后可保留已完成的阶段，用下一节的命令重跑中断阶段。正在执行的阶段仅在完整写出产物后发布目录。
+脚本使用新的输出目录，将实际配置保存为 `config.json`。依次运行清洗、双模型复核、初训、首轮评测、反馈挖掘、回训、配对比较、BF16 与量化预算实验。没有可回训错例时直接测首轮模型。脚本的最后一行给出推理模型目录。训练中断后可保留已完成的阶段，用下一节的命令重跑中断阶段。正在执行的阶段仅在完整写出产物后发布目录。
 
 | 可选参数 | 用法 |
 |---|---|
 | `LLM_CONFIG=path/to/config.json` | 使用自己的模型路径、种子、最大长度、批大小、梯度累积和预算网格。 |
 | `SHARD_JUDGES=1` | 对 27B 教师及独立复核器启用 Accelerate 自动放置。 |
+| `TEACHER_LAYER_GROUP_ROWS=32` | 单张 24 GiB 卡上分组加载 27B 教师，默认放置预算 21 GiB，可用 `TEACHER_GPU_GIB` 调整。 |
+| `STRICT_CONSENSUS=1` | 教师与复核器都须在两种选项顺序下稳定且一致才采纳。 |
 | `ADAPT_COMMENTS=1` | 将两个视频的支持集加入训练，使用第三个视频校准评论概率，在另外两个视频上评测。 |
-| `WITH_FP8=1` | 对同一候选模型运行 FP8 预测、BF16 配对比较、预算计时。需安装下文的 TorchAO。 |
+| `QUANT_PRECISION=int4` | 默认。对每个留出集做 BF16 与 INT4 权重量化的逐条配对，再用同一候选测七档预算。RTX 3090 使用项目现有 PyTorch 环境。 |
+| `QUANT_PRECISION=fp8` | 选择 FP8，需下文的 TorchAO 和兼容卡。也支持原参数 `WITH_FP8=1`。设为 `QUANT_PRECISION=none` 可仅运行 BF16。 |
 | `CNY_PER_HOUR` | 设为实际使用的整机人民币小时租价。省略时只报告时间、显存和调用量。 |
 
 ## 分阶段运行
@@ -100,6 +106,14 @@ jev train --data "$r/data" --governance "$r/labels" --student Qwen/Qwen3.5-4B --
 `external` 使用全部与短信模板隔离的留言，适用于纯短信训练。`video_holdout` 固定留出第 4、5 个视频，适用于同一批样本上的跨域适配前后对照。作者与相似模板跨分区清除。启用留言适配后，程序会拒绝对含已用支持样本的整个 `external` 集评分。短信仍用短信验证集的温度。每份评测同时报告联合决策、固定同一风险分数后执行显式规则、以及使用相同训练记录拟合的词模型加规则。
 
 需要做容量消融时，将 `--student` 分别设为 `Qwen/Qwen3.5-4B` 和 `Qwen/Qwen3.5-2B`，沿用同一份治理结果、相同配置和留出集。只看学生本身的监督学习对照可用 `train --public-labels`，跳过双模型治理并关闭该批样本的软监督。[4B 检查点](https://huggingface.co/Qwen/Qwen3.5-4B) · [2B 检查点](https://huggingface.co/Qwen/Qwen3.5-2B)
+
+INT4 分支在 LoRA 合并后，按每行连续 128 个权重分组，用四位整数、BF16 缩放和偏移表示各组，使用 PyTorch 的 CUDA 打包权重乘法。激活保持 BF16，决策头保持 FP32。评测记录实际转换的投影数。`compare-funnels` 会核对模型、数据、设备、预算、实际调用数和计时次数，给出每万条耗时差、吞吐比、峰值显存差及两题全对率差。输入实际整机时租后才计算人民币差额。两种精度共用同一检查点、温度、留出集、选项顺序、批大小和预算。计时包括分词与推理，显存为推理阶段 PyTorch 峰值已分配量，均在模型转换和预热完成后采集。驱动保留的缓存与模型载入、转换时的临时开销另计。
+
+复用本机已完成的数据清洗、错例回训和 BF16 产物，只在 GPU 2 补跑量化阶段：
+
+```bash
+.venv-llm/bin/python runs/gpu2/run.py quantization-study
+```
 
 FP8 分支先合并同一组 LoRA 权重，然后在当前设备将符合形状约束的注意力和 MLP 线性投影转为 TorchAO 动态 FP8 激活及权重。嵌入、归一化、递归部分和 FP32 小决策头保留原精度。每次启动按配方转换，记录实际转换的投影个数。服务器需要具备相应 FP8 内核和 SM89 或以上 GPU。BF16 为默认路径。[TorchAO 版本与兼容信息](https://github.com/pytorch/ao/releases/tag/v0.15.0)
 

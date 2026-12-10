@@ -38,6 +38,62 @@ class LlmContracts(unittest.TestCase):
         self.assertEqual(labelled(rows, ledger)[0]["target"], [1, 2])
         self.assertEqual(rows[0]["target"], [0, 0])
 
+    def test_packed_int4_preserves_exact_codes_and_group_offsets(self):
+        import torch
+        if not torch.cuda.is_available() or torch.cuda.get_device_capability() < (8, 0):
+            self.skipTest("CUDA INT4 requires SM80+")
+        from risk_funnel.llm.model import Int4Linear
+
+        device = torch.device("cuda")
+        # Both nibbles span the full code range. Distinct row/group offsets and a
+        # constant group detect swaps that can still produce plausible logits.
+        linear = torch.nn.Linear(256, 64, device=device, dtype=torch.bfloat16)
+        codes = torch.arange(256, device=device) % 16
+        values = codes + torch.arange(64, device=device)[:, None] % 7
+        values[:, 128:] -= 9
+        values[0, :128] = 3
+        with torch.no_grad():
+            linear.weight.copy_(values)
+            linear.bias.fill_(2)
+        packed = Int4Linear(linear)
+        inputs = torch.eye(256, device=device, dtype=torch.bfloat16).reshape(2, 128, 256)
+        torch.testing.assert_close(packed(inputs), linear(inputs), atol=0, rtol=0)
+        self.assertLess(packed.packed.nbytes + packed.scales_offsets.nbytes, linear.weight.nbytes)
+
+    def test_precision_funnel_matches_traffic_and_uses_measured_costs(self):
+        from copy import deepcopy
+        from risk_funnel.io import read_json
+        from risk_funnel.llm.evaluate import compare_funnels
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            left, right = root / "bf16", root / "int4"
+            left.mkdir()
+            right.mkdir()
+            a = dict(artifact_id="m", dataset_id="d", split="test", device="GPU", torch="2.9",
+                     cuda="12.8", batch_size=4, window=8, cny_per_hour=3.6, precision="bf16",
+                     warm_single_request_ms=dict(n=2, p50=2, p95=4), budgets=[])
+            for budget in (0, 1):
+                a["budgets"].append(dict(budget=budget, rows=10, llm_rows=budget * 10,
+                                         fast_rows=(1-budget)*10, decision=dict(joint_accuracy=.75),
+                                         runs=[dict(seconds=x, peak_allocated_bytes=40) for x in (1, 2, 3)]))
+            b = deepcopy(a)
+            b.update(precision="int4", int4_layers=4)
+            for sample in b["budgets"][1]["runs"]:
+                sample["seconds"] *= 2
+                sample["peak_allocated_bytes"] = 20
+            write_json(left / "funnel.json", a)
+            write_json(right / "funnel.json", b)
+            args = SimpleNamespace(left=left, right=right, out=root / "paired")
+            compare_funnels(args)
+            row = read_json(args.out / "comparison.json")["budgets"][1]
+            self.assertEqual(row["throughput_ratio"], .5)
+            self.assertEqual(row["peak_allocated_bytes_delta"], -20)
+            self.assertAlmostEqual(row["estimated_cny_delta_per_10000"], 2)
+            b["budgets"][1]["llm_rows"] -= 1
+            write_json(right / "funnel.json", b)
+            with self.assertRaisesRegex(ValueError, "Unmatched traffic"):
+                compare_funnels(args)
+
     def test_budget_selection_prefers_lower_traffic_on_tie(self):
         from risk_funnel.llm.validation import choose_budget
         grid = [dict(budget=b, joint_accuracy=v) for b, v in ((1., .9), (0., .8), (.1, .9))]

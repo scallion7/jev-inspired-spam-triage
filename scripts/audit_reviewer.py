@@ -12,7 +12,7 @@ from risk_funnel.decision.evaluation import answers, policy_probabilities
 from risk_funnel.fast import FastModel
 from risk_funnel.io import read_json
 from risk_funnel.llm.data import Dataset, as_messages
-from risk_funnel.llm.labels import order_stable, read_ballots
+from risk_funnel.llm.labels import load_ledger, order_stable, read_ballots
 from risk_funnel.metrics import metrics
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -87,6 +87,50 @@ def content_stats(sample, path):
     return dict(strata=dict(groups), strict_changes=strict_changes)
 
 
+def consensus_review(run, path):
+    data = Dataset(run / "data")
+    inputs = {r["id"]: r for split in ("train", "feedback") for r in data.rows(split)}
+    mean, _ = load_ledger(run / "labels-mean", data)
+    strict, _ = load_ledger(run / "labels-strict", data)
+    if inputs.keys() != mean.keys() or inputs.keys() != strict.keys():
+        raise ValueError("Consensus review requires both complete governance ledgers")
+    pools = defaultdict(list)
+    quotas = {"strict_change": 16, "mean_only_change": 8, "confirmed_control": 4}
+    rank = lambda key: hashlib.sha256(("27b-review-42:" + key).encode()).digest()
+    for key, record in strict.items():
+        other = mean[key]
+        if record["status"] != "pending" and record["final_label"] != other["final_label"]:
+            raise ValueError("A strict admission must be identical under the mean rule")
+        if record["status"] == "relabelled":
+            pools["strict_change"].append(key)
+        elif other["status"] == "relabelled":
+            pools["mean_only_change"].append(key)
+        elif record["status"] == "confirmed":
+            pools["confirmed_control"].append(key)
+    sample = {key: group for group, quota in quotas.items()
+              for key in sorted(pools[group], key=rank)[:quota]}
+    fields = ["id", "text", "review_label", "reason"]
+    if not path.exists():
+        with path.open("x", encoding="utf-8", newline="") as stream:
+            writer = csv.DictWriter(stream, fields, lineterminator="\n")
+            writer.writeheader()
+            writer.writerows(dict(id=key, text=inputs[key]["text"]) for key in sorted(sample, key=rank))
+    with path.open(encoding="utf-8", newline="") as stream:
+        reader = csv.DictReader(stream)
+        records = list(reader)
+        if reader.fieldnames != fields or [r["id"] for r in records] != sorted(sample, key=rank):
+            raise ValueError("Blinded sheet differs from the deterministic consensus sample")
+    outcomes = {group: Counter() for group in quotas}
+    for r in records:
+        key, label = r["id"], r["review_label"].strip()
+        if r["text"] != inputs[key]["text"] or label not in ("", "ham", "spam", "uncertain"):
+            raise ValueError(f"Invalid text or review label for {key}")
+        outcome = ("unreviewed" if not label else "uncertain" if label == "uncertain"
+                   else "supports_vote" if label == mean[key]["final_label"] else "opposes_vote")
+        outcomes[sample[key]][outcome] += 1
+    return {g: dict(population=len(pools[g]), sampled=sum(outcomes[g].values()), **outcomes[g]) for g in quotas}
+
+
 def adaptation_control(data, seed):
     train, support, calibration, sms, hold = (data.rows(k) for k in
         ("train", "video_support", "video_calibration", "test", "video_holdout"))
@@ -114,8 +158,15 @@ def adaptation_control(data, seed):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run", type=Path, default=ROOT / "runs/gpu2")
-    parser.add_argument("--blind-sample", action="store_true", help="only print training IDs and text")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--blind-sample", action="store_true", help="only print training IDs and text")
+    mode.add_argument("--consensus-review", action="store_true",
+                      help="prepare the blinded human review sheet, or score existing annotations")
     args = parser.parse_args()
+    if args.consensus_review:
+        path = ROOT / "reports/reviewer-audit/consensus-change-review.csv"
+        print(json.dumps(consensus_review(args.run, path), indent=2))
+        return
     cfg = read_json(ROOT / "llm.json")
     rows, data = audit_rows(args.run, cfg["confidence"])
     sample = training_sample(rows)

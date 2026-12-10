@@ -2,6 +2,15 @@
 .venv-llm/
 .cache/
 runs/
+# Publish the paired INT4 measurements alongside the tracked GPU 2 reference.
+!/runs/
+/runs/*
+!/runs/gpu2/
+/runs/gpu2/*
+!/runs/gpu2/governed-9b-adapted-retrained-int4-test/
+!/runs/gpu2/governed-9b-adapted-retrained-int4-video_holdout/
+!/runs/gpu2/governed-9b-adapted-retrained-int4-funnel/
+!/runs/gpu2/governed-9b-adapted-retrained-int4-delta-*/
 review-queue.csv
 __pycache__/
 *.py[cod]

@@ -40,6 +40,7 @@ def parser():
         ("validate", "score both development domains for model selection"),
         ("budget-study", "select traffic on SMS validation and time the locked budget on held-out SMS"),
         ("compare", "pair two evaluation reports by item and semantic label"),
+        ("compare-funnels", "compare paired BF16 and quantized routing costs and quality"),
         ("funnel", "run the budgeted GPU cascade and record actual latency and traffic"),
         ("predict", "predict a message using a trained checkpoint"),
         ("serve", "start the loopback HTTP decision service"))}
@@ -80,11 +81,12 @@ def parser():
     for name in ("mine", "evaluate", "funnel", "predict", "serve", "validate", "budget-study"):
         commands[name].add_argument("--model", type=Path, required=True, help="trained artifact directory")
     for name in ("evaluate", "funnel", "predict", "serve"):
-        commands[name].add_argument("--precision", choices=("bf16", "fp8"), default="bf16")
+        commands[name].add_argument("--precision", choices=("bf16", "int4", "fp8"), default="bf16")
     for name in ("evaluate", "compare", "funnel"):
         commands[name].add_argument("--split", choices=("test", "external", "video_holdout"), default="test")
     for side in ("left", "right"):
-        commands["compare"].add_argument("--" + side, type=Path, required=True)
+        for name in ("compare", "compare-funnels"):
+            commands[name].add_argument("--" + side, type=Path, required=True)
     commands["funnel"].add_argument("--cny-per-hour", type=float, help="whole worker rental rate in RMB per hour")
     commands["funnel"].add_argument("--latency-samples", type=int, default=100)
     commands["budget-study"].add_argument("--cache", type=Path, default=Path(".cache"))
@@ -134,6 +136,9 @@ def main(argv=None):
     elif action in ("validate", "budget-study"):
         from .validation import budget_study, validate
         (validate if action == "validate" else budget_study)(args, cfg)
+    elif action == "compare-funnels":
+        from .evaluate import compare_funnels
+        compare_funnels(args)
     elif action in ("evaluate", "compare", "funnel"):
         from .evaluate import compare, eval_report, funnel
         if action == "funnel" and (args.latency_samples < 1 or (args.cny_per_hour is not None and

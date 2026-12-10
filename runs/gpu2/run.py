@@ -72,7 +72,7 @@ def verify_host_student():
 def invoke(args):
     from risk_funnel.llm.__main__ import main
     start = time.monotonic()
-    if args[0] in ("govern", "compare"):
+    if args[0] in ("govern", "compare", "compare-funnels"):
         main(args)
         log("finished", args[0], "elapsed_seconds", round(time.monotonic() - start, 1))
         return
@@ -91,7 +91,7 @@ def invoke(args):
                 if waiting:
                     log("GPU 2 ready for 9B", available, "MiB free")
                 break
-            if available >= 6500:
+            if available >= 6500 and not ("--precision" in args and args[args.index("--precision") + 1] != "bf16"):
                 os.environ["JEV_OFFLOAD_STUDENT"] = "1"
                 log("Using host-backed frozen 9B projections on GPU 2", available, "MiB free")
                 if not (RUN / "preflight-9b-host/preflight.json").is_file():
@@ -133,7 +133,9 @@ def queue(mode):
             log("already completed", name)
             return True
         cmd = [sys.executable, "-u", str(Path(__file__).resolve()), "stage",
-               command, "--data", str(DATA), "--out", str(output), *map(str, args)]
+               command, "--out", str(output), *map(str, args)]
+        if command != "compare-funnels":
+            cmd.extend(["--data", str(DATA)])
         log("starting", name, *cmd[4:])
         rc = subprocess.run(cmd).returncode
         if rc or not (output / marker).is_file():
@@ -155,6 +157,23 @@ def queue(mode):
 
     if not (RUN / "preflight-9b/preflight.json").is_file():
         raise RuntimeError("Expected the verified 9B preflight")
+    if mode == "quantization-study":
+        model = "governed-9b-adapted-retrained"
+        output = model + "-int4"
+        quant = ["--model", RUN / model, "--precision", "int4"]
+        if not stage(output + "-funnel", "funnel.json", "funnel", *quant):
+            return 1
+        if not stage(output + "-delta-funnel", "comparison.json", "compare-funnels",
+                     "--left", RUN / (model + "-funnel"), "--right", RUN / (output + "-funnel")):
+            return 1
+        for split in ("test", "video_holdout"):
+            scored = f"{output}-{split}"
+            if not stage(scored, "report.json", "evaluate", *quant, "--split", split):
+                return 1
+            if not stage(f"{output}-delta-{split}", "comparison.json", "compare", "--split", split,
+                         "--left", RUN / f"{model}-{split}", "--right", RUN / scored):
+                return 1
+        return 0
     if mode == "ablation-study":
         from scripts.governance_study import run_study
         return run_study(stage, RUN)
@@ -232,6 +251,6 @@ if __name__ == "__main__":
         lock = os.open(RUN, os.O_RDONLY)
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         mode = sys.argv[1:] or ["public"]
-        if len(mode) != 1 or mode[0] not in ("public", "adapt-comments", "teacher-study", "ablation-study"):
-            sys.exit("Expected public, adapt-comments, teacher-study, ablation-study, or stage")
+        if len(mode) != 1 or mode[0] not in ("public", "adapt-comments", "teacher-study", "ablation-study", "quantization-study"):
+            sys.exit("Expected public, adapt-comments, teacher-study, ablation-study, quantization-study, or stage")
         sys.exit(queue(mode[0]))
