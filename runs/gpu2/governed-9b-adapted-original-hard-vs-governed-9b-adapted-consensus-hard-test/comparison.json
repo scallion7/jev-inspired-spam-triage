@@ -1,0 +1,22 @@
+{
+  "changed_records": 62,
+  "dataset_id": "28f3f03f84ebab4f8dc4312423201ef7a1561553ecc32ddae9fa92d972c7debe",
+  "gained": 7,
+  "joint_accuracy_delta": -0.0455426356589147,
+  "joint_delta_95pct_by_family": [
+    -0.06002227181948183,
+    -0.031791907514450865
+  ],
+  "left": "cca80e2961d83fc9724ca6d4811db5968883359b6d3458aa26ef4316c1335b9f",
+  "lost": 54,
+  "mean_kl_left_to_right": 0.13945992057793982,
+  "precisions": [
+    "bf16",
+    "bf16"
+  ],
+  "question_agreement": 0.9481589147286822,
+  "record_agreement": 0.939922480620155,
+  "right": "b16c01f45dd0203f32ca9096916f351d5733b53b3dbe1b70a8ec7fbbef183bda",
+  "rows": 1032,
+  "split": "test"
+}

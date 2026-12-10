@@ -1,0 +1,62 @@
+{
+  "artifact_id": "cca80e2961d83fc9724ca6d4811db5968883359b6d3458aa26ef4316c1335b9f",
+  "dataset_id": "28f3f03f84ebab4f8dc4312423201ef7a1561553ecc32ddae9fa92d972c7debe",
+  "decision": {
+    "any_record_flip": 0.0111731843575419,
+    "ece": 0.03368988007762487,
+    "flip": 0.004189944134078212,
+    "joint_accuracy": 0.9427374301675978,
+    "question_accuracy": 0.9448324022346368,
+    "records": 716,
+    "risk_accuracy": 0.9455307262569832,
+    "risk_ece": 0.04104772289446143,
+    "risk_f1": 0.9415292353823088,
+    "route_accuracy": 0.9441340782122905,
+    "route_ece": 0.02703935034378837,
+    "route_macro_f1": 0.9415835726655696
+  },
+  "fp8_layers": 0,
+  "precision": "bf16",
+  "predictions_sha256": "095b4fd3bb5fd1f357581ee16f2245c3d3f63ddd271f0f89aff06e0362227bfc",
+  "risk_confusion": {
+    "accuracy": 0.9455307262569832,
+    "f1": 0.9415292353823088,
+    "fn": 36,
+    "fp": 3,
+    "n": 716,
+    "positives": 350,
+    "precision": 0.9905362776025236,
+    "recall": 0.8971428571428571,
+    "tn": 363,
+    "tp": 314
+  },
+  "same_risk_with_rule": {
+    "any_record_flip": 0.002793296089385475,
+    "ece": 0.03901768640553199,
+    "flip": 0.0013966480446927375,
+    "joint_accuracy": 0.9455307262569832,
+    "question_accuracy": 0.9462290502793296,
+    "records": 716,
+    "risk_accuracy": 0.9455307262569832,
+    "risk_ece": 0.04104772289446143,
+    "risk_f1": 0.9415292353823088,
+    "route_accuracy": 0.946927374301676,
+    "route_ece": 0.03698764991660254,
+    "route_macro_f1": 0.9445708219088251
+  },
+  "split": "video_holdout",
+  "word_with_rule": {
+    "any_record_flip": null,
+    "ece": 0.02877744142495118,
+    "flip": null,
+    "joint_accuracy": 0.8798882681564246,
+    "question_accuracy": 0.88268156424581,
+    "records": 716,
+    "risk_accuracy": 0.8798882681564246,
+    "risk_ece": 0.03128591629179994,
+    "risk_f1": 0.8643533123028391,
+    "route_accuracy": 0.8854748603351955,
+    "route_ece": 0.026546318010819248,
+    "route_macro_f1": 0.8840694212697358
+  }
+}

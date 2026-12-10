@@ -1,0 +1,30 @@
+{
+  "artifact_id": "785e3c6c6ab21c7f82ba278cb3221eed22c768254be7076671cf4aa35fc53127",
+  "dataset_id": "28f3f03f84ebab4f8dc4312423201ef7a1561553ecc32ddae9fa92d972c7debe",
+  "validation": {
+    "accuracy": 0.9941520467836257,
+    "f1": 0.9734513274336283,
+    "fn": 2,
+    "fp": 1,
+    "joint_accuracy": 0.9941520467836257,
+    "n": 513,
+    "positives": 57,
+    "precision": 0.9821428571428571,
+    "recall": 0.9649122807017544,
+    "tn": 455,
+    "tp": 55
+  },
+  "video_calibration": {
+    "accuracy": 0.8741721854304636,
+    "f1": 0.8240740740740741,
+    "fn": 38,
+    "fp": 0,
+    "joint_accuracy": 0.8741721854304636,
+    "n": 302,
+    "positives": 127,
+    "precision": 1.0,
+    "recall": 0.7007874015748031,
+    "tn": 175,
+    "tp": 89
+  }
+}

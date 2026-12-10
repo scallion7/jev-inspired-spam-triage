@@ -1,0 +1,31 @@
+{
+  "control": "public-9b-adapted",
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "selected": "governed-9b-adapted-consensus-hard",
+  "validation": {
+    "governed-9b-adapted": {
+      "artifact_id": "c537dd84ecc03fbec61309076e391c8b7384003d00e3b77cf8d26e17dd141384",
+      "mean_error_rate": 0.11138451443569554,
+      "mean_joint_accuracy": 0.9348301769877232
+    },
+    "governed-9b-adapted-consensus-hard": {
+      "artifact_id": "b16c01f45dd0203f32ca9096916f351d5733b53b3dbe1b70a8ec7fbbef183bda",
+      "mean_error_rate": 0.10724892941013953,
+      "mean_joint_accuracy": 0.9246963066238074
+    },
+    "governed-9b-adapted-original-hard": {
+      "artifact_id": "cca80e2961d83fc9724ca6d4811db5968883359b6d3458aa26ef4316c1335b9f",
+      "mean_error_rate": 0.10849219505456556,
+      "mean_joint_accuracy": 0.9431212320720861
+    },
+    "public-9b-adapted": {
+      "artifact_id": "785e3c6c6ab21c7f82ba278cb3221eed22c768254be7076671cf4aa35fc53127",
+      "mean_error_rate": 0.15070279044066862,
+      "mean_joint_accuracy": 0.9341621161070446
+    }
+  }
+}
