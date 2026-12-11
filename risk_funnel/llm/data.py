@@ -6,10 +6,11 @@ from tempfile import TemporaryDirectory
 
 from ..assets import ZIP_SHA, corpus_asset
 from ..corpus import LABELS, Message, load_corpus, split
-from ..decision.data import VERSION, YOUTUBE_SHA, route_label, second_corpus, state
+from ..decision.data import OPTIONS, VERSION, YOUTUBE_SHA, route_label, second_corpus, state
 from ..decision.evaluation import read_jsonl, write_jsonl
 from ..decision.revision_data import fingerprint, video_metadata, video_split
 from ..io import read_json, write_json
+from .prompt import PROMPT_VERSION
 
 
 @contextmanager
@@ -29,6 +30,15 @@ def output_directory(path):
 def digest(value):
     return hashlib.sha256(json.dumps(value, ensure_ascii=False, sort_keys=True,
                                      separators=(",", ":")).encode()).hexdigest()
+
+
+def model_record(directory):
+    info = read_json(directory / "model.json")
+    if (digest({k: v for k, v in info.items() if k != "artifact_id"}) != info["artifact_id"]
+            or info["policy"] != VERSION or info["prompt"] != PROMPT_VERSION
+            or info["options"] != [list(pair) for pair in OPTIONS]):
+        raise ValueError("Model manifest, prompt or decision schema differ from the saved checkpoint")
+    return info
 
 
 def case(row):

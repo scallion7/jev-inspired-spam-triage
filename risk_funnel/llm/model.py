@@ -10,9 +10,9 @@ from transformers import AutoConfig, AutoTokenizer, Qwen3_5ForConditionalGenerat
 from ..corpus import LABELS, normalize
 from ..decision.data import OPTIONS, ROUTES, SENDERS, STANDARD, VERSION
 from ..decision.evaluation import option_names, probabilities
-from ..io import read_json, write_json
+from ..io import write_json
 from ..decision.revision_data import fingerprint
-from .data import digest
+from .data import digest, model_record
 from .prompt import Codec, PROMPT_VERSION
 
 
@@ -104,12 +104,9 @@ def seal(directory, manifest):
 
 
 def manifest_for(directory):
-    info = read_json(directory / "model.json")
-    artifact_id = info["artifact_id"]
-    if (digest({k: v for k, v in info.items() if k != "artifact_id"}) != artifact_id or
-            info["files"] != checkpoint_files(directory) or info["policy"] != VERSION or
-            info["prompt"] != PROMPT_VERSION or info["options"] != [list(pair) for pair in OPTIONS]):
-        raise ValueError("Model files, prompt or decision schema differ from the saved checkpoint")
+    info = model_record(directory)
+    if info["files"] != checkpoint_files(directory):
+        raise ValueError("Model files differ from the saved checkpoint")
     return info
 
 

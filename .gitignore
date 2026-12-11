@@ -11,6 +11,10 @@ runs/
 !/runs/gpu2/governed-9b-adapted-retrained-int4-video_holdout/
 !/runs/gpu2/governed-9b-adapted-retrained-int4-funnel/
 !/runs/gpu2/governed-9b-adapted-retrained-int4-delta-*/
+!/runs/gpu2/governed-9b-adapted-retrained-validation/
+!/runs/gpu2/round-selection/
+!/runs/gpu2/governed-9b-adapted-funnel/
+!/runs/gpu2/governed-9b-adapted-int4-*/
 review-queue.csv
 __pycache__/
 *.py[cod]

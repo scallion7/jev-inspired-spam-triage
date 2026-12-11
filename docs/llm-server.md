@@ -36,7 +36,7 @@ CUDA_VISIBLE_DEVICES="$(nvidia-smi -i 2 --query-gpu=uuid --format=csv,noheader)"
     bash scripts/run-llm.sh runs/qwen9b
 ```
 
-脚本使用新的输出目录，将实际配置保存为 `config.json`。依次运行清洗、双模型复核、初训、首轮评测、反馈挖掘、回训、配对比较、BF16 与量化预算实验。没有可回训错例时直接测首轮模型。脚本的最后一行给出推理模型目录。训练中断后可保留已完成的阶段，用下一节的命令重跑中断阶段。正在执行的阶段仅在完整写出产物后发布目录。
+脚本使用新的输出目录，将实际配置保存为 `config.json`。完成清洗、双模型复核和初训后，从反馈池挖掘错例。有合格错例就回训，然后在开发分区自动选定模型。脚本保存各轮留出评测，并对入选模型测量 BF16 与量化推理成本。反馈池没有合格错例时选用首轮。最后一行给出入选模型目录。训练中断后可用分阶段命令继续，已完成的阶段各自保存在独立目录。
 
 | 可选参数 | 用法 |
 |---|---|
@@ -76,11 +76,17 @@ jev vote --data "$r/data" --role reviewer --out "$r/reviewer"
 jev govern --data "$r/data" --teacher "$r/teacher" --reviewer "$r/reviewer" --out "$r/labels"
 
 jev train --data "$r/data" --governance "$r/labels" --out "$r/first"
-jev evaluate --data "$r/data" --model "$r/first" --split test --out "$r/first-sms"
 jev mine --data "$r/data" --governance "$r/labels" --model "$r/first" --out "$r/feedback"
-jev train --data "$r/data" --governance "$r/labels" --feedback "$r/feedback" --out "$r/second"
-jev evaluate --data "$r/data" --model "$r/second" --split test --out "$r/second-sms"
-jev compare --data "$r/data" --split test --left "$r/first-sms" --right "$r/second-sms" --out "$r/retrain-delta"
+jev validate --data "$r/data" --model "$r/first" --out "$r/first-validation"
+round_args=(--first "$r/first")
+if python -c 'import json, sys; sys.exit(not json.load(open(sys.argv[1]))["selected"])' "$r/feedback/selection.json"; then
+    jev train --data "$r/data" --governance "$r/labels" --feedback "$r/feedback" --out "$r/second"
+    jev validate --data "$r/data" --model "$r/second" --out "$r/second-validation"
+    round_args+=(--retrained "$r/second")
+fi
+jev select-round --data "$r/data" "${round_args[@]}" --out "$r/round-selection"
+candidate=$(python -c 'import json, sys; print(json.load(open(sys.argv[1]))["selected"])' "$r/round-selection/selection.json")
+jev evaluate --data "$r/data" --model "$r/$candidate" --split test --out "$r/$candidate-sms"
 ```
 
 两名评审各自对 A/B 和 B/A 两种提示运行推理，在每种提示的最后一步只在两个答案 token 间归一化，再将两次分数按语义平均。输入含判定规范与消息正文。训练区和反馈区才进入投票。置信共识可以修订源标签，有分歧或低置信的记录进入 `arbitration.csv`。可填写 `review_label`、`reviewer`、`reason`，用 `govern --adjudications 已填写的.csv` 输出新的标签版本，再用新版本开始一组训练。留出集保留公共数据的标注。受限候选之间的概率用于治理，模型定案的正确率仍需人工抽查。
@@ -109,7 +115,7 @@ jev train --data "$r/data" --governance "$r/labels" --student Qwen/Qwen3.5-4B --
 
 INT4 分支在 LoRA 合并后，按每行连续 128 个权重分组，用四位整数、BF16 缩放和偏移表示各组，使用 PyTorch 的 CUDA 打包权重乘法。激活保持 BF16，决策头保持 FP32。评测记录实际转换的投影数。`compare-funnels` 会核对模型、数据、设备、预算、实际调用数和计时次数，给出每万条耗时差、吞吐比、峰值显存差及两题全对率差。输入实际整机时租后才计算人民币差额。两种精度共用同一检查点、温度、留出集、选项顺序、批大小和预算。计时包括分词与推理，显存为推理阶段 PyTorch 峰值已分配量，均在模型转换和预热完成后采集。驱动保留的缓存与模型载入、转换时的临时开销另计。
 
-复用本机已完成的数据清洗、错例回训和 BF16 产物，只在 GPU 2 补跑量化阶段：
+GPU 2 队列复用已完成的训练和评测，读取验证结果选定模型，再补齐该模型的 BF16、INT4 七档预算和量化逐条评测。
 
 ```bash
 .venv-llm/bin/python runs/gpu2/run.py quantization-study
@@ -119,10 +125,10 @@ FP8 分支先合并同一组 LoRA 权重，然后在当前设备将符合形状�
 
 ```bash
 python -m pip install torchao==0.15.0
-jev evaluate --data "$r/data" --model "$r/first" --precision fp8 --split test --out "$r/fp8-sms"
-jev compare --data "$r/data" --split test --left "$r/first-sms" --right "$r/fp8-sms" --out "$r/precision-delta"
-jev funnel --data "$r/data" --model "$r/first" --out "$r/funnel-bf16"
-jev funnel --data "$r/data" --model "$r/first" --precision fp8 --out "$r/funnel-fp8"
+jev evaluate --data "$r/data" --model "$r/$candidate" --precision fp8 --split test --out "$r/fp8-sms"
+jev compare --data "$r/data" --split test --left "$r/$candidate-sms" --right "$r/fp8-sms" --out "$r/precision-delta"
+jev funnel --data "$r/data" --model "$r/$candidate" --out "$r/funnel-bf16"
+jev funnel --data "$r/data" --model "$r/$candidate" --precision fp8 --out "$r/funnel-fp8"
 ```
 
 ## 读报告与调用模型
@@ -134,12 +140,13 @@ jev funnel --data "$r/data" --model "$r/first" --precision fp8 --out "$r/funnel-
 | 评测目录的 `report.json`、`predictions.jsonl`、`errors.csv` | 风险 F1、处置宏 F1、联合准确率、校准误差、三种换序翻转率如何，哪些是高置信错例？ |
 | 对照目录的 `comparison.json` | 逐条配对后改对及新增错误各有多少，联合准确率差及模板组 bootstrap 区间是多少，两组概率的 KL 与 top-1 一致率如何？ |
 | 预算目录的 `funnel.json` | 各预算实际送大模型多少条，各轮耗时、每秒消息数、PyTorch 峰值已分配显存以及单请求 P50/P95 如何？ |
+| `round-selection/selection.json` | 哪一轮进入成本实验？留言适配模型按正常短信误报率与垃圾留言漏报率等权择低，平分时按两域平均两题全对率择高，再平分保留首轮。纯短信模型按短信验证集的两题全对率择高，平分保留首轮。 |
 
 预算按每个窗口实际长度取整，默认七档覆盖 0% 到 100%。只有被路由的记录才进入 Qwen 前向。所有档位共用常驻模型，所以 0% 档也记录其显存占用。耗时包含已清洗文本的分词、设备传输、模型运算和概率输出。单请求为预热后、含 GPU 同步的进程内测量。费用按整机小时价和该档实际推理墙钟折算。
 
 ```bash
-jev predict --model "$r/first" --sender unknown --text 'Subscribe to my channel for free prizes!'
-jev serve --model "$r/first" --port 8765
+jev predict --model "$r/$candidate" --sender unknown --text 'Subscribe to my channel for free prizes!'
+jev serve --model "$r/$candidate" --port 8765
 ```
 
 HTTP 服务监听回环地址。另一个终端可用以下请求取得五项概率和两题各自的语义标签。适配了留言的模型可传 `"domain":"comments"` 以选用留言温度。

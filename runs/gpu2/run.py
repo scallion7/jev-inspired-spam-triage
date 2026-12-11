@@ -79,6 +79,10 @@ def invoke(args):
     governed = any(Path(arg).name.startswith("governed-9b-adapted") for arg in args)
     study_model = governed or any(Path(arg).name.startswith("public-9b-adapted") for arg in args)
     if args[0] in ("train", "mine", "evaluate", "funnel", "validate", "budget-study") and study_model:
+        precision = args[args.index("--precision") + 1] if "--precision" in args else "bf16"
+        gpu_resident = args[0] == "funnel" or precision != "bf16"
+        if gpu_resident:
+            os.environ.pop("JEV_OFFLOAD_STUDENT", None)
         waiting = False
         while True:
             available = int(subprocess.check_output(
@@ -91,7 +95,7 @@ def invoke(args):
                 if waiting:
                     log("GPU 2 ready for 9B", available, "MiB free")
                 break
-            if available >= 6500 and not ("--precision" in args and args[args.index("--precision") + 1] != "bf16"):
+            if available >= 6500 and not gpu_resident:
                 os.environ["JEV_OFFLOAD_STUDENT"] = "1"
                 log("Using host-backed frozen 9B projections on GPU 2", available, "MiB free")
                 if not (RUN / "preflight-9b-host/preflight.json").is_file():
@@ -155,10 +159,26 @@ def queue(mode):
             stage(f"public-{size}-{split}", "report.json", "evaluate", "--model", RUN / ("public-" + size),
                   "--split", split)
 
+    def selected_feedback_model():
+        from argparse import Namespace
+        from risk_funnel.io import read_json
+        from risk_funnel.llm.validation import select_round
+        first = RUN / "governed-9b-adapted"
+        feedback = read_json(RUN / (first.name + "-feedback") / "selection.json")
+        retrained = RUN / (first.name + "-retrained") if feedback["selected"] else None
+        for model in (first, retrained):
+            if model and not stage(model.name + "-validation", "validation.json", "validate", "--model", model):
+                raise RuntimeError(f"Missing development metrics for {model}")
+        chosen = select_round(Namespace(data=DATA, first=first, retrained=retrained, out=RUN / "round-selection"))
+        log("Validation selected", chosen)
+        return chosen
+
     if not (RUN / "preflight-9b/preflight.json").is_file():
         raise RuntimeError("Expected the verified 9B preflight")
     if mode == "quantization-study":
-        model = "governed-9b-adapted-retrained"
+        model = selected_feedback_model()
+        if not stage(model + "-funnel", "funnel.json", "funnel", "--model", RUN / model):
+            return 1
         output = model + "-int4"
         quant = ["--model", RUN / model, "--precision", "int4"]
         if not stage(output + "-funnel", "funnel.json", "funnel", *quant):
@@ -209,6 +229,7 @@ def queue(mode):
                 if not read_json(RUN / selection / "selection.json")["selected"]:
                     log("No admitted feedback errors to retrain on")
                     break
+        model = selected_feedback_model()
         if not stage(model + "-funnel", "funnel.json", "funnel", "--model", RUN / model):
             return 1
         log("teacher study finished")

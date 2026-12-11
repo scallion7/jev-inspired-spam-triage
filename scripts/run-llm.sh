@@ -47,22 +47,31 @@ jev vote --role teacher --data "$data" --out "$run/teacher" "${teacher_args[@]}"
 jev vote --role reviewer --data "$data" --out "$run/reviewer" "${judge_args[@]}"
 jev govern --data "$data" --teacher "$run/teacher" --reviewer "$run/reviewer" --out "$ledger" "${govern_args[@]}"
 jev train --data "$data" --governance "$ledger" --out "$run/round-1" "${train_args[@]}"
-for split in "${splits[@]}"; do
-    jev evaluate --data "$data" --model "$run/round-1" --split "$split" --out "$run/round-1-$split"
-done
 jev mine --data "$data" --governance "$ledger" --model "$run/round-1" --out "$run/feedback"
 selected=$(python -c 'import json, sys; print(len(json.load(open(sys.argv[1]))["selected"]))' "$run/feedback/selection.json")
-candidate=round-1
+rounds=(round-1)
+selection_args=(--first "$run/round-1")
 if (( selected > 0 )); then
-    candidate=round-2
     jev train --data "$data" --governance "$ledger" --feedback "$run/feedback" \
-        --out "$run/$candidate" "${train_args[@]}"
-    for split in "${splits[@]}"; do
-        jev evaluate --data "$data" --model "$run/$candidate" --split "$split" --out "$run/$candidate-$split"
-        jev compare --data "$data" --split "$split" --left "$run/round-1-$split" \
-            --right "$run/$candidate-$split" --out "$run/feedback-delta-$split"
-    done
+        --out "$run/round-2" "${train_args[@]}"
+    rounds+=(round-2)
+    selection_args+=(--retrained "$run/round-2")
 fi
+for round in "${rounds[@]}"; do
+    jev validate --data "$data" --model "$run/$round" --out "$run/$round-validation"
+done
+jev select-round --data "$data" "${selection_args[@]}" --out "$run/round-selection"
+candidate=$(python -c 'import json, sys; print(json.load(open(sys.argv[1]))["selected"])' "$run/round-selection/selection.json")
+
+for round in "${rounds[@]}"; do
+    for split in "${splits[@]}"; do
+        jev evaluate --data "$data" --model "$run/$round" --split "$split" --out "$run/$round-$split"
+        if [[ $round == round-2 ]]; then
+            jev compare --data "$data" --split "$split" --left "$run/round-1-$split" \
+                --right "$run/round-2-$split" --out "$run/feedback-delta-$split"
+        fi
+    done
+done
 jev funnel --data "$data" --model "$run/$candidate" --out "$run/bf16-funnel" "${price_args[@]}"
 if [[ $quant_precision != none ]]; then
     for split in "${splits[@]}"; do

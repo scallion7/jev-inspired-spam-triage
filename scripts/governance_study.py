@@ -5,6 +5,7 @@ from risk_funnel.decision.evaluation import read_jsonl
 from risk_funnel.io import read_json, write_json
 from risk_funnel.llm.data import Dataset, labelled, output_directory
 from risk_funnel.llm.labels import load_ledger
+from risk_funnel.llm.validation import development_score
 
 PUBLIC = "public-9b-adapted"
 SOFT = "governed-9b-adapted"
@@ -94,9 +95,7 @@ def select_candidate(run):
         v = read_json(run / (arm + "-validation") / "validation.json")
         if v["artifact_id"] != read_json(run / arm / "model.json")["artifact_id"]:
             raise ValueError(f"Validation model mismatch for {arm}")
-        sms, video = v["validation"], v["video_calibration"]
-        cost = (sms["fp"] / (sms["tn"] + sms["fp"]) + video["fn"] / (video["tp"] + video["fn"])) / 2
-        joint = (sms["joint_accuracy"] + video["joint_accuracy"]) / 2
+        cost, joint = development_score(v)
         results[arm] = dict(artifact_id=v["artifact_id"], mean_error_rate=cost, mean_joint_accuracy=joint)
     chosen = min(CANDIDATES, key=lambda arm: (results[arm]["mean_error_rate"], -results[arm]["mean_joint_accuracy"],
                                               CANDIDATES.index(arm)))

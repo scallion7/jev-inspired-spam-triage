@@ -153,7 +153,18 @@ Qwen3.5-27B 在物理 GPU 2 上完成 3,587 条短信、共 7,174 次选项打�
 
 严格首轮在两个留出视频少漏报了 29 条垃圾留言，同时在短信测试集多误报了 58 条正常短信。回训之后，短信误报从 61 条降至 29 条，留言漏报从 32 条升至 51 条。以上差异来自单个种子和固定留出集。两条反馈使用模型共识标签。同一训练种子下，加入样本也会改变随机批次的组成。[首轮短信配对](../../runs/gpu2/governed-9b-adapted-delta-test/comparison.json) · [首轮留言配对](../../runs/gpu2/governed-9b-adapted-delta-video_holdout/comparison.json) · [回训短信配对](../../runs/gpu2/governed-9b-adapted-retrained-delta-test/comparison.json) · [回训留言配对](../../runs/gpu2/governed-9b-adapted-retrained-delta-video_holdout/comparison.json)
 
-### 回训模型的短信推理预算
+### 在验证数据上选择反馈回训前后的模型
+
+在物理 GPU 2 上用 BF16 补测种子 42 的回训模型，复用同种子首轮模型的验证记录。沿用标签消融实验的指标，将正常短信误报率与垃圾留言漏报率等权平均，数值越低越好。短信验证集有 513 条，其中 456 条正常。留言校准集有 302 条，其中 127 条为垃圾。[首轮验证记录](../../runs/gpu2/governed-9b-adapted-validation/validation.json) · [回训验证记录](../../runs/gpu2/governed-9b-adapted-retrained-validation/validation.json)
+
+| 模型 | 正常短信误报 | 垃圾留言漏报 | 两项错误率均值 |
+|---|---:|---:|---:|
+| 严格共识首轮 | 19 / 456（4.17%） | 23 / 127（18.11%） | 11.14% |
+| 严格共识加反馈回训 | 11 / 456（2.41%） | 35 / 127（27.56%） | 14.99% |
+
+两轮相比，回训减少了 8 条短信误报，同时增加了 12 条留言漏报。主脚本读取两份验证记录，按等权指标选中首轮模型，将它交给后续成本实验。本次选择限于这一对检查点和固定开发分区。[自动选型记录](../../runs/gpu2/round-selection/selection.json) · [分阶段复现](../../docs/llm-server.md)
+
+### 回训模型的短信推理预算对照
 
 在同一批 1,032 条测试短信上，词模型先打分，各档按窗口选择送入 9B 的消息。每档计时 3 次，表中使用中位数。10% 档实际送入 103 条，两题全对 1,006 条，较全量 9B 多 6 条，耗时约为全量的十分之一。该档是在这批测试数据上的七档观测中取得最高值。[七档预算、逐次计时及运行环境](../../runs/gpu2/governed-9b-adapted-retrained-funnel/funnel.json)
 
@@ -245,7 +256,7 @@ Qwen3.5-27B 在物理 GPU 2 上完成 3,587 条短信、共 7,174 次选项打�
 
 项目短信留出集用于过往实验。ExAIS 接收短信在固定预算后进行首次评分，覆盖独立来源和不同类别比例。[预算与逐次计时](../../runs/gpu2/governed-9b-adapted-consensus-hard-budget/budget.json) · [逐条预测与实际路由](../../runs/gpu2/governed-9b-adapted-consensus-hard-budget/predictions.jsonl) · [训练产物下载](https://github.com/scallion7/jev-inspired-spam-triage/releases/tag/qwen-governance-ablation)
 
-## 回训后 9B 的量化与路由成本
+## 回训后 9B 的量化与路由成本对照
 
 采用上一轮加入 2 条反馈错例的 9B 检查点。两种精度共享模型权重来源、温度、词模型、预算和 1,032 条留出短信。均在 RTX 3090 上以批大小 4 推理，按 100 条消息分窗。INT4 将 200 个投影转换为打包的四位权重，激活保留 BF16。两个精度各自预热，七档预算各计时三次，报告整批墙钟中位数与推理阶段最高的 PyTorch 已分配显存。[BF16 原始计时](../../runs/gpu2/governed-9b-adapted-retrained-funnel/funnel.json) · [INT4 原始计时](../../runs/gpu2/governed-9b-adapted-retrained-int4-funnel/funnel.json) · [逐预算配对差值](../../runs/gpu2/governed-9b-adapted-retrained-int4-delta-funnel/comparison.json)
 

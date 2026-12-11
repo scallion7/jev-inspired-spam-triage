@@ -2,7 +2,7 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import numpy as np
 
@@ -98,6 +98,56 @@ class LlmContracts(unittest.TestCase):
         from risk_funnel.llm.validation import choose_budget
         grid = [dict(budget=b, joint_accuracy=v) for b, v in ((1., .9), (0., .8), (.1, .9))]
         self.assertEqual(choose_budget(grid), .1)
+
+    def test_feedback_round_selection_uses_development_domains_and_prefers_first_on_tie(self):
+        from risk_funnel.llm.validation import select_round
+        sms = dict(n=4, tp=2, fn=0, tn=1, fp=1, joint_accuracy=.75)
+        comments = dict(n=4, tp=2, fn=0, tn=2, fp=0, joint_accuracy=1.)
+        with TemporaryDirectory() as temp, patch("risk_funnel.llm.validation.Dataset") as dataset, \
+                patch("risk_funnel.llm.validation.model_record") as model_record:
+            root = Path(temp)
+            first, second = root / "first", root / "second"
+            dataset.return_value.id = "data"
+            dataset.return_value.rows.return_value = [{"target": [y, 0]} for y in (0, 0, 1, 1)]
+            meta = dict(base="9b", labels_id="labels", dataset_id="data", recipe={"adapt_comments": True})
+            models = {first: dict(meta, artifact_id="a", parent_artifact=None),
+                      second: dict(meta, artifact_id="b", parent_artifact="a")}
+            model_record.side_effect = models.__getitem__
+
+            def save(path, sms_metrics, video_metrics=None):
+                out = root / (path.name + "-validation")
+                out.mkdir(exist_ok=True)
+                report = dict(dataset_id="data", artifact_id=models[path]["artifact_id"], validation=sms_metrics)
+                if video_metrics is not None:
+                    report["video_calibration"] = video_metrics
+                write_json(out / "validation.json", report)
+
+            def choose(out, retrained=second):
+                return select_round(SimpleNamespace(data=root, first=first, retrained=retrained, out=root / out))
+
+            save(first, sms, comments)
+            self.assertEqual(choose("single", None), "first")
+            save(second, sms, comments)
+            self.assertEqual(choose("tied"), "first")
+            improved = dict(sms, tn=2, fp=0, joint_accuracy=1.)
+            save(second, improved, dict(comments, tp=0, fn=2, joint_accuracy=.5))
+            self.assertEqual(choose("regression"), "first")
+            save(second, improved, comments)
+            self.assertEqual(choose("better"), "second")
+            self.assertEqual(choose("better"), "second")
+            with self.assertRaisesRegex(ValueError, "Existing round selection"):
+                choose("regression")
+            models[second]["parent_artifact"] = "other"
+            with self.assertRaisesRegex(ValueError, "does not match"):
+                choose("unrelated")
+            models[second]["parent_artifact"] = "a"
+            meta["recipe"]["adapt_comments"] = False
+            save(first, sms)
+            save(second, improved)
+            self.assertEqual(choose("sms"), "second")
+            save(second, improved, comments)
+            with self.assertRaisesRegex(ValueError, "domains"):
+                choose("wrong-domain")
 
     def test_layerwise_qwen_votes_match_singletons(self):
         from copy import deepcopy

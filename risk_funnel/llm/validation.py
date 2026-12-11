@@ -12,9 +12,9 @@ from ..corpus import clean, template_families
 from ..decision.evaluation import answers, probabilities, write_jsonl
 from ..decision.revision_data import fingerprint
 from ..fast import FastModel
-from ..io import write_json
+from ..io import read_json, write_json
 from ..metrics import metrics
-from .data import Dataset, case, digest, output_directory
+from .data import Dataset, case, digest, model_record, output_directory
 from .evaluate import cascade
 
 EXAIS_SOURCE = ("https://raw.githubusercontent.com/AbayomiAlli/SMS-Spam-Dataset/"
@@ -56,12 +56,12 @@ def quality(rows, probs):
                 joint_accuracy=float(np.all(target == predicted, axis=1).mean()))
 
 
-def development_runtime(args):
+def development_runtime(args, *, require_comments=False):
     from .model import Runtime, manifest_for
     data = Dataset(args.data)
     model = manifest_for(args.model)
-    if model["dataset_id"] != data.id or not model["recipe"]["adapt_comments"]:
-        raise ValueError("Dual-domain validation requires an adapted model fitted on this dataset")
+    if model["dataset_id"] != data.id or (require_comments and not model["recipe"]["adapt_comments"]):
+        raise ValueError("Checkpoint does not match the requested development cohort")
     return data, Runtime(args.model, manifest=model)
 
 
@@ -69,11 +69,67 @@ def validate(args, cfg):
     data, runtime = development_runtime(args)
     result = dict(dataset_id=data.id, artifact_id=runtime.meta["artifact_id"])
     with output_directory(args.out) as out:
-        for split, domain in (("validation", "sms"), ("video_calibration", "comments")):
+        splits = [("validation", "sms")]
+        if runtime.meta["recipe"]["adapt_comments"]:
+            splits.append(("video_calibration", "comments"))
+        for split, domain in splits:
             rows = data.rows(split)
             scores = runtime.scores(rows, cfg["eval_batch_size"])
             result[split] = quality(rows, probabilities(scores, runtime.meta["temperatures"][domain]))
         write_json(out / "validation.json", result)
+
+
+def development_score(report):
+    sms = report["validation"]
+    if "video_calibration" not in report:
+        return 1 - sms["joint_accuracy"], sms["joint_accuracy"]
+    video = report["video_calibration"]
+    if sms["tn"] + sms["fp"] == 0 or video["tp"] + video["fn"] == 0:
+        raise ValueError("Dual-domain selection requires normal SMS and spam comments")
+    error = (sms["fp"] / (sms["tn"] + sms["fp"]) + video["fn"] / (video["tp"] + video["fn"])) / 2
+    return error, (sms["joint_accuracy"] + video["joint_accuracy"]) / 2
+
+
+def select_round(args):
+    data = Dataset(args.data)
+    first = model_record(args.first)
+    adapted = first["recipe"]["adapt_comments"]
+    counts_by_split = {}
+    for split in (("validation", "video_calibration") if adapted else ("validation",)):
+        rows = data.rows(split)
+        counts_by_split[split] = len(rows), sum(r["target"][0] for r in rows)
+    candidates = {}
+    paths = [args.first] if args.retrained is None else [args.first, args.retrained]
+    for path in paths:
+        model = first if path == args.first else model_record(path)
+        report = read_json(path.with_name(path.name + "-validation") / "validation.json")
+        expected_parent = None if not candidates else first["artifact_id"]
+        if (model["parent_artifact"] != expected_parent or model["recipe"] != first["recipe"]
+                or model["base"] != first["base"] or model["labels_id"] != first["labels_id"]
+                or model["dataset_id"] != data.id or report["dataset_id"] != data.id
+                or report["artifact_id"] != model["artifact_id"] or path.name in candidates):
+            raise ValueError(f"Round or validation report does not match: {path}")
+        if ("video_calibration" in report) != adapted:
+            raise ValueError(f"Validation domains do not match training: {path}")
+        for split, (size, positives) in counts_by_split.items():
+            counts = report[split]
+            if (any(type(counts[k]) is not int or counts[k] < 0 for k in ("tp", "fn", "tn", "fp"))
+                    or not 0 <= counts["joint_accuracy"] <= 1 or counts["n"] != size
+                    or counts["tp"] + counts["fn"] != positives or counts["tn"] + counts["fp"] != size - positives):
+                raise ValueError(f"Validation counts do not match {split}")
+        error, joint = development_score(report)
+        candidates[path.name] = dict(artifact_id=model["artifact_id"], error_rate=error, joint_accuracy=joint)
+    # Insertion order gives round one precedence on an exact tie.
+    chosen = min(candidates, key=lambda k: (candidates[k]["error_rate"], -candidates[k]["joint_accuracy"]))
+    decision = dict(dataset_id=data.id, selected=chosen, candidates=candidates,
+                    criterion="mean_sms_fpr_comment_fnr" if adapted else "sms_joint_error")
+    if args.out.exists():
+        if read_json(args.out / "selection.json") != decision:
+            raise ValueError("Existing round selection differs from the development results")
+    else:
+        with output_directory(args.out) as out:
+            write_json(out / "selection.json", decision)
+    return chosen
 
 
 def choose_budget(grid):
@@ -83,7 +139,7 @@ def choose_budget(grid):
 
 def budget_study(args, cfg):
     import torch
-    data, runtime = development_runtime(args)
+    data, runtime = development_runtime(args, require_comments=True)
     fast = FastModel.load(args.model / "fast")
     temp = runtime.meta["temperatures"]["sms"]
     val = data.rows("validation")

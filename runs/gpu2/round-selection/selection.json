@@ -1,0 +1,17 @@
+{
+  "candidates": {
+    "governed-9b-adapted": {
+      "artifact_id": "c537dd84ecc03fbec61309076e391c8b7384003d00e3b77cf8d26e17dd141384",
+      "error_rate": 0.11138451443569554,
+      "joint_accuracy": 0.9348301769877232
+    },
+    "governed-9b-adapted-retrained": {
+      "artifact_id": "c2d12ae89ece28d22374aa45b4b31d513e9c3f11aa2c8ce5729c2632b371c023",
+      "error_rate": 0.14985667909932313,
+      "joint_accuracy": 0.9177930108567961
+    }
+  },
+  "criterion": "mean_sms_fpr_comment_fnr",
+  "dataset_id": "28f3f03f84ebab4f8dc4312423201ef7a1561553ecc32ddae9fa92d972c7debe",
+  "selected": "governed-9b-adapted"
+}

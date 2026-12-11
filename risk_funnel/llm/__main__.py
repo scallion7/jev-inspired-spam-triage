@@ -37,7 +37,8 @@ def parser():
         ("train", "fit a LoRA adapter and candidate head on one GPU"),
         ("mine", "select governed high-confidence errors from the feedback pool"),
         ("evaluate", "score all test items and measure semantic flips under reordering"),
-        ("validate", "score both development domains for model selection"),
+        ("validate", "score the trained domains on development data"),
+        ("select-round", "select a training round from its saved development metrics"),
         ("budget-study", "select traffic on SMS validation and time the locked budget on held-out SMS"),
         ("compare", "pair two evaluation reports by item and semantic label"),
         ("compare-funnels", "compare paired BF16 and quantized routing costs and quality"),
@@ -46,7 +47,7 @@ def parser():
         ("serve", "start the loopback HTTP decision service"))}
     commands["prepare"].add_argument("--cache", type=Path, default=Path(".cache"))
     for name in ("vote", "govern", "preflight", "train", "mine", "evaluate", "compare", "funnel",
-                 "validate", "budget-study"):
+                 "validate", "select-round", "budget-study"):
         commands[name].add_argument("--data", type=Path, required=True)
     for name, sub in commands.items():
         if name not in ("serve", "predict"):
@@ -90,6 +91,8 @@ def parser():
     commands["funnel"].add_argument("--cny-per-hour", type=float, help="whole worker rental rate in RMB per hour")
     commands["funnel"].add_argument("--latency-samples", type=int, default=100)
     commands["budget-study"].add_argument("--cache", type=Path, default=Path(".cache"))
+    commands["select-round"].add_argument("--first", type=Path, required=True)
+    commands["select-round"].add_argument("--retrained", type=Path)
     commands["predict"].add_argument("--sender", choices=("unknown", "saved", "blocked"), required=True)
     commands["predict"].add_argument("--text", required=True)
     commands["predict"].add_argument("--domain", choices=("sms", "comments"), default="sms")
@@ -133,6 +136,9 @@ def main(argv=None):
             (preflight if action == "preflight" else train)(args, cfg)
         else:
             mine(args, cfg)
+    elif action == "select-round":
+        from .validation import select_round
+        select_round(args)
     elif action in ("validate", "budget-study"):
         from .validation import budget_study, validate
         (validate if action == "validate" else budget_study)(args, cfg)
