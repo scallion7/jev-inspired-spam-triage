@@ -15,7 +15,9 @@ flowchart TD
     E --> G["将合格错例加入训练，从同一 9B 基座回训"]
     G --> H["在相同留出集复测，逐条比较两轮预测"]
     D --> H
-    G --> I["同一回训模型：BF16 与 INT4，七档复判预算"]
+    C --> V["按短信验证集与留言校准集的错误率选择模型"]
+    G --> V
+    V --> I["以 BF16 与 INT4 测量入选模型的七档复判预算"]
 ```
 
 - **标签治理。** Qwen3.5-27B 教师与 SmolLM3-3B 复核器对 3,587 条训练和反馈短信各交换一次候选顺序。严格规则要求两者的判断一致、换序稳定且达到置信度门槛，最终采纳 1,296 条，其中 36 条与原标签不同。[治理结果](runs/gpu2/labels-strict/manifest.json)
@@ -31,15 +33,17 @@ flowchart TD
 
 ## 单卡量化与推理成本
 
-![同一回训 9B 在七档调用预算下的两题全对率和处理耗时，分别绘出 BF16 与 INT4 的实测结果。](reports/reviewer-audit/routing-budget.svg)
+![验证集选中的首轮 9B 在七档调用预算下的两题全对率和处理耗时，分别绘出 BF16 与 INT4 的实测结果。](reports/reviewer-audit/routing-budget.svg)
+
+短信误报率与留言漏报率的等权均值，首轮为 **11.14%**，反馈回训后为 **14.99%**，因此选用首轮 9B。在留出集上，这个模型的短信两题全对率为 **93.80%**，留言为 **94.41%**。[选型记录](runs/gpu2/round-selection/selection.json) · [逐项评测](reports/reviewer-audit/REPORT.md)
 
 横轴列出七档 9B 调用预算，0% 表示全部由词模型处理。两种精度均在同一张 RTX 3090 上处理同一批 1,032 条短信。左图是两题全对率，右图是三次整批耗时的中位数，对数刻度上的误差线覆盖三次实测的最小值与最大值。[绘图脚本](scripts/plot_readme.py)
 
-BF16 在 2% 预算下只把 20 条短信送入 9B，用时 **2.06 秒**，两题全对率为 **96.61%**。全量调用时，BF16 与 INT4 分别用时 **79.72 秒**和 **188.12 秒**，预热后的推理峰值显存分别为 **15.08 GiB** 和 **5.64 GiB**。INT4 启动时从 BF16 现场转换，计入这一步的进程峰值为 15.27 GiB。[七档预算配对结果](runs/gpu2/governed-9b-adapted-retrained-int4-delta-funnel/comparison.json) · [量化实现与设备要求](docs/llm-server.md)
+BF16 在 2% 预算下只把 20 条短信送入 9B，用时 **2.79 秒**，两题全对率为 **96.22%**。全量调用时，BF16 与 INT4 的两题全对率分别为 **93.80%** 和 **95.83%**，耗时分别为 **81.23 秒**和 **185.74 秒**。INT4 将预热后的推理峰值显存从 **15.08 GiB** 降至 **5.64 GiB**。启动时的权重转换另需显存。[七档预算配对结果](runs/gpu2/governed-9b-adapted-int4-delta-funnel/comparison.json) · [量化实现与设备要求](docs/llm-server.md)
 
 ## 复现大模型实验
 
-在 Linux 下按服务器指南安装 Python 3.11、CUDA 版 PyTorch 和项目依赖。以下命令从仓库根目录运行，在本机绑定物理 GPU 2，使用主机内存分组加载 27B 教师。脚本依次执行数据清洗、双模型打分、9B 训练、错例回训、配对评测和成本漏斗。[环境与分阶段命令](docs/llm-server.md) · [实验配置](llm.json)
+在 Linux 下按服务器指南安装 Python 3.11、CUDA 版 PyTorch 和项目依赖。以下命令从仓库根目录运行，在本机绑定物理 GPU 2，使用主机内存分组加载 27B 教师。脚本完成数据清洗、双模型打分、9B 训练和错例回训，通过验证集选定模型，再做留出评测和成本实验。[环境与分阶段命令](docs/llm-server.md) · [实验配置](llm.json)
 
 ```bash
 source .venv-llm/bin/activate

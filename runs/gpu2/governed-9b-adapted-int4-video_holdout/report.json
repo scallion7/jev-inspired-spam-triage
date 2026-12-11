@@ -1,0 +1,63 @@
+{
+  "artifact_id": "c537dd84ecc03fbec61309076e391c8b7384003d00e3b77cf8d26e17dd141384",
+  "dataset_id": "28f3f03f84ebab4f8dc4312423201ef7a1561553ecc32ddae9fa92d972c7debe",
+  "decision": {
+    "any_record_flip": 0.01675977653631285,
+    "ece": 0.02599115137914826,
+    "flip": 0.004422718808193668,
+    "joint_accuracy": 0.9399441340782123,
+    "question_accuracy": 0.9448324022346368,
+    "records": 716,
+    "risk_accuracy": 0.946927374301676,
+    "risk_ece": 0.023964183352066883,
+    "risk_f1": 0.9432835820895522,
+    "route_accuracy": 0.9427374301675978,
+    "route_ece": 0.03724575651210549,
+    "route_macro_f1": 0.9397827958601533
+  },
+  "fp8_layers": 0,
+  "int4_layers": 200,
+  "precision": "int4",
+  "predictions_sha256": "ae3c47d887c521763799be1fdc8c37e4d22da1dba0abeca03132594fbdea6081",
+  "risk_confusion": {
+    "accuracy": 0.946927374301676,
+    "f1": 0.9432835820895522,
+    "fn": 34,
+    "fp": 4,
+    "n": 716,
+    "positives": 350,
+    "precision": 0.9875,
+    "recall": 0.9028571428571428,
+    "tn": 362,
+    "tp": 316
+  },
+  "same_risk_with_rule": {
+    "any_record_flip": 0.004189944134078212,
+    "ece": 0.021716605631216267,
+    "flip": 0.00186219739292365,
+    "joint_accuracy": 0.946927374301676,
+    "question_accuracy": 0.9476256983240223,
+    "records": 716,
+    "risk_accuracy": 0.946927374301676,
+    "risk_ece": 0.023964183352066883,
+    "risk_f1": 0.9432835820895522,
+    "route_accuracy": 0.9483240223463687,
+    "route_ece": 0.019469027910365526,
+    "route_macro_f1": 0.9445396672748146
+  },
+  "split": "video_holdout",
+  "word_with_rule": {
+    "any_record_flip": null,
+    "ece": 0.047204547628309314,
+    "flip": null,
+    "joint_accuracy": 0.888268156424581,
+    "question_accuracy": 0.8910614525139665,
+    "records": 716,
+    "risk_accuracy": 0.888268156424581,
+    "risk_ece": 0.05154644779405366,
+    "risk_f1": 0.8746081504702194,
+    "route_accuracy": 0.8938547486033519,
+    "route_ece": 0.04286264746256509,
+    "route_macro_f1": 0.8913737495046804
+  }
+}

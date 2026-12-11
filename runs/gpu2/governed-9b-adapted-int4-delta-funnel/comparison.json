@@ -1,0 +1,75 @@
+{
+  "artifact_id": "c537dd84ecc03fbec61309076e391c8b7384003d00e3b77cf8d26e17dd141384",
+  "budgets": [
+    {
+      "budget": 0,
+      "estimated_cny_delta_per_10000": null,
+      "joint_accuracy_delta": 0.0,
+      "peak_allocated_bytes_delta": -10131996672,
+      "seconds_delta_per_10000": -0.00012865697950586793,
+      "throughput_ratio": 1.0005361571053706
+    },
+    {
+      "budget": 0.02,
+      "estimated_cny_delta_per_10000": null,
+      "joint_accuracy_delta": 0.0029069767441860517,
+      "peak_allocated_bytes_delta": -10129603584,
+      "seconds_delta_per_10000": 8.664543243204497,
+      "throughput_ratio": 0.7569975951122857
+    },
+    {
+      "budget": 0.05,
+      "estimated_cny_delta_per_10000": null,
+      "joint_accuracy_delta": 0.0029069767441859407,
+      "peak_allocated_bytes_delta": -10129244160,
+      "seconds_delta_per_10000": 37.50113787512158,
+      "throughput_ratio": 0.6116198118036105
+    },
+    {
+      "budget": 0.1,
+      "estimated_cny_delta_per_10000": null,
+      "joint_accuracy_delta": 0.0019379844961239234,
+      "peak_allocated_bytes_delta": -10129244160,
+      "seconds_delta_per_10000": 98.55891882023204,
+      "throughput_ratio": 0.445083242262197
+    },
+    {
+      "budget": 0.2,
+      "estimated_cny_delta_per_10000": null,
+      "joint_accuracy_delta": 0.004844961240309975,
+      "peak_allocated_bytes_delta": -10133317632,
+      "seconds_delta_per_10000": 217.55808168866983,
+      "throughput_ratio": 0.4121816866524594
+    },
+    {
+      "budget": 0.4,
+      "estimated_cny_delta_per_10000": null,
+      "joint_accuracy_delta": 0.013565891472868241,
+      "peak_allocated_bytes_delta": -10133317632,
+      "seconds_delta_per_10000": 409.82582274726917,
+      "throughput_ratio": 0.43281246543236845
+    },
+    {
+      "budget": 1.0,
+      "estimated_cny_delta_per_10000": null,
+      "joint_accuracy_delta": 0.02034883720930236,
+      "peak_allocated_bytes_delta": -10133317632,
+      "seconds_delta_per_10000": 1012.772944328996,
+      "throughput_ratio": 0.43730185057410953
+    }
+  ],
+  "dataset_id": "28f3f03f84ebab4f8dc4312423201ef7a1561553ecc32ddae9fa92d972c7debe",
+  "funnel_sha256": [
+    "3e38ee6d22a8e0cb7a99e252a30bcd1c93c3f77c3afc10f92f950403a95e73a5",
+    "2db0682e6945e2a638519109ca9067f81360612d57ad085f137d679fa88aad4f"
+  ],
+  "latency_delta_ms": {
+    "p50": 17.22632278688252,
+    "p95": 33.77276165410876
+  },
+  "precisions": [
+    "bf16",
+    "int4"
+  ],
+  "split": "test"
+}

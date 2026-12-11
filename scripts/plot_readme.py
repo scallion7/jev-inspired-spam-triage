@@ -10,7 +10,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib import font_manager
-from matplotlib.ticker import FixedLocator, NullLocator, PercentFormatter
+from matplotlib.ticker import MaxNLocator, NullLocator, PercentFormatter
 
 ROOT = Path(__file__).resolve().parents[1]
 RUN = ROOT / "runs" / "gpu2"
@@ -60,9 +60,13 @@ def accuracy_plot():
 
 
 def budget_plot():
-    name = "governed-9b-adapted-retrained"
+    selection = read("round-selection", "selection.json")
+    name = selection["selected"]
     reports = [read(name + suffix + "-funnel", "funnel.json") for suffix in ("", "-int4")]
     reference, candidate = reports
+    if (reference["artifact_id"] != selection["candidates"][name]["artifact_id"]
+            or reference["dataset_id"] != selection["dataset_id"]):
+        raise ValueError("Budget measurements must come from the validation-selected checkpoint")
     for field in ("artifact_id", "dataset_id", "split", "device", "window", "batch_size"):
         if reference[field] != candidate[field]:
             raise ValueError(f"Unmatched routing reports: {field}")
@@ -90,8 +94,8 @@ def budget_plot():
         axis.tick_params(axis="x", labelsize=10)
         axis.grid(axis="y")
         axis.set_xlabel("9B 调用预算")
-    quality.set(ylabel="两题全对率", ylim=(95.7, 97.7))
-    quality.yaxis.set_major_locator(FixedLocator([96, 96.5, 97, 97.5]))
+    quality.set_ylabel("两题全对率")
+    quality.yaxis.set_major_locator(MaxNLocator(nbins=5, steps=[1, 2, 2.5, 5, 10]))
     quality.yaxis.set_major_formatter(PercentFormatter(100, decimals=1))
     timing.set(ylabel="整批耗时（秒，对数刻度）", yscale="log", ylim=(0.016, 280))
     timing.set_yticks([0.02, 0.1, 1, 10, 100], ["0.02", "0.1", "1", "10", "100"])
