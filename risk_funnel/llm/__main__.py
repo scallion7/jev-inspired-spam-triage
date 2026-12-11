@@ -26,7 +26,7 @@ def config(path):
 
 
 def parser():
-    p = argparse.ArgumentParser(description="Qwen JEV-style joint risk and action decisions")
+    p = argparse.ArgumentParser(description="Qwen message risk classification and action selection")
     p.add_argument("--config", type=Path, default=Path(__file__).resolve().parents[2] / "llm.json")
     subs = p.add_subparsers(dest="action", required=True)
     commands = {name: subs.add_parser(name, help=help_text) for name, help_text in (

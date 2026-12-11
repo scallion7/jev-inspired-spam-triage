@@ -1,4 +1,4 @@
-# 在 GPU 服务器运行 JEV 风格的大模型决策实验
+# 在 GPU 服务器运行 Qwen 异常消息决策实验
 
 默认教师为 Qwen3.5-27B，复核器为 SmolLM3-3B，决策学生为 Qwen3.5-9B。短信正文使用英文，发送者关系按样本 ID 模拟，处置金标由公开风险标签和版本化规则推导。大模型的指标由服务器运行生成。[配置](../llm.json) · [Qwen 教师](https://huggingface.co/Qwen/Qwen3.5-27B) · [Qwen 学生](https://huggingface.co/Qwen/Qwen3.5-9B) · [SmolLM3](https://huggingface.co/HuggingFaceTB/SmolLM3-3B)
 
