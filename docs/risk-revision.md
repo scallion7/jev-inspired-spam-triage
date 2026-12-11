@@ -4,13 +4,13 @@
 
 ## 三条高置信错例
 
-下表为 UCI 留言的中文意译，概率来自旧四层模型的风险题。可以在运行目录的 `prior-high-confidence-risk-errors.csv` 按 ID 找到规范化文本及原始模型分数。[UCI YouTube Spam Collection](https://archive.ics.uci.edu/dataset/380/youtube%2Bspam%2Bcollection)
+下表为 UCI 留言的中文意译，概率来自旧四层模型的风险题。运行目录的 `prior-high-confidence-risk-errors.csv` 收录了规范化文本和原始模型分数。[UCI YouTube Spam Collection](https://archive.ics.uci.edu/dataset/380/youtube%2Bspam%2Bcollection)
 
-| 样本 ID | 留言大意 | 语料标注 | 模型选择与概率 |
-|---|---|---|---|
-| `61bbeb457ebe931b0f4f` | 反复请求别人订阅自己的频道 | 垃圾 | 正常 99.28% |
-| `59f68705cf95670077df` | 邀请大家来听自己的翻唱 | 垃圾 | 正常 99.53% |
-| `ac4dfa56945be2a969ec` | 感叹视频的播放次数 | 正常 | 垃圾 97.63% |
+| 留言大意 | 语料标注 | 模型选择与概率 |
+|---|---|---|
+| 反复请求别人订阅自己的频道 | 垃圾 | 正常 99.28% |
+| 邀请大家来听自己的翻唱 | 垃圾 | 正常 99.53% |
+| 感叹视频的播放次数 | 正常 | 垃圾 97.63% |
 
 前两条体现渠道差异。在带垃圾标签的短信训练样本中，只有 9/367 条包含订阅、频道或求看作品等诊断用词，在留言里则有 513/784 条。四层模型的 583 条高置信漏报中，388 条命中这组词。诊断脚本使用固定正则统计这些词，模型按原来的分词方式训练。
 
@@ -25,7 +25,7 @@
 ## 对照口径
 
 - **只用短信标签。** 固定原来的短信切分、治理结果及两道题的答案，在全体 1,032 条测试短信和 1,679 条留言上评测。风险模型的输入只包含文本和风险候选规范。发送者状态仅用于执行处置规则。
-- **加入留言标签。** 从 Psy 和 Katy Perry 视频各取 128 条不同模板，训练标签按原始语料读取，抽样按固定哈希顺序进行。每条留言在每轮训练中出现三次。另用 302 条 LMFAO 留言和原短信验证集校准温度。Eminem 和 Shakira 的 716 条去重留言整体留出，训练、校准、留出之间排除了相同的作者标识与相似模板。词模型和 LoRA 的适配版本使用相同训练样本及重复次数。
+- **加入留言标签。** 从 Psy 和 Katy Perry 视频各取 128 条不同模板，训练标签按原始语料读取，采用固定种子抽样。每条留言在每轮训练中出现三次。另用 302 条 LMFAO 留言和原短信验证集校准温度。Eminem 和 Shakira 的 716 条去重留言整体留出，训练、校准、留出之间排除了相同的作者标识与相似模板。词模型和 LoRA 的适配版本使用相同训练样本及重复次数。
 - **结果的适用范围。** 旧版错例已在这套公开语料上观察过，适配结果是带目标域标签的两视频回顾性评测。相同 716 条上，旧四层、同数据适配的词模型、新四层两题全对率分别为 54.61%、86.45%、88.55%。新四层在短信上为 97.29%，原词模型与规则在短信上仍有 98.93%。[完整指标、召回及配对区间](../reports/risk-revision/REPORT.md)
 
 ## 复现
@@ -35,7 +35,6 @@
 ```bash
 python -m risk_funnel decision run --out runs/decision-demo
 python -m risk_funnel decision revise --run runs/decision-demo --out runs/risk-v2
-python -m risk_funnel decision verify --run runs/risk-v2
 python -m risk_funnel decision predict --run runs/risk-v2 --precision fp32 \
   --sender unknown --text "I recorded a new cover and would love you to visit my channel."
 ```

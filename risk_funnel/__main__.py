@@ -67,7 +67,7 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     from .decision.cli import register
     register(commands)
-    commands.add_parser("fetch", help="Download and verify the public dataset and base model")
+    commands.add_parser("fetch", help="Download the public dataset and base model")
     review = commands.add_parser("review", help="Export a blind review queue with editable labels")
     review.add_argument("--out", type=Path, default=Path("review-queue.csv"))
     run = commands.add_parser("run", help="Train, freeze, benchmark and render an experiment")

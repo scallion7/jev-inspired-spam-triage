@@ -33,16 +33,15 @@
 
 ## 本地运行
 
-在项目根目录激活 README 中的 Python 3.11 环境。首次完整运行会额外缓存 UCI 留言语料和四层模型，下载均校验 SHA-256。默认的交付尺寸在评测前固定为两层。[实验配置](../decision.json) · [BERT-Tiny](https://huggingface.co/google/bert_uncased_L-2_H-128_A-2) · [BERT-Mini](https://huggingface.co/google/bert_uncased_L-4_H-256_A-4)
+在项目根目录激活 README 中的 Python 3.11 环境。首次完整运行会额外缓存 UCI 留言语料和四层模型。默认的交付尺寸在评测前固定为两层。[实验配置](../decision.json) · [BERT-Tiny](https://huggingface.co/google/bert_uncased_L-2_H-128_A-2) · [BERT-Mini](https://huggingface.co/google/bert_uncased_L-4_H-256_A-4)
 
 ```bash
 python -m risk_funnel decision run --out runs/decision-demo
-python -m risk_funnel decision verify --run runs/decision-demo
 python -m risk_funnel decision predict --run runs/decision-demo --precision int8 \
   --sender saved --text 'Are we still meeting at six?'
 ```
 
-全部尺寸都保存可训练参数的 safetensors 和指纹。可以用保存的四层适配器导出对应模型，供本地接口或压测直接加载。
+各尺寸的可训练参数均以 safetensors 格式保存。可以用保存的四层适配器导出对应模型，供本地接口或压测直接加载。
 
 ```bash
 python -m risk_funnel decision export --run runs/decision-demo --variant lora_4L --out runs/export-4L

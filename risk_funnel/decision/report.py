@@ -7,7 +7,7 @@ def http_report(results, path):
     for s in results:
         lines.append(f"| {s['precision']} | {s['clients']} | {s['replicas']} | {s['requests']} | {s['p50_ms']:.3f} | "
                      f"{s['p95_ms']:.3f} | {s['p99_ms']:.3f} | {s['throughput_rps']:.1f} |")
-    lines += ["", f"每个测试请求均收到有效的两题响应。[逐请求耗时、测试时长和模型指纹]({path.with_suffix('.json').name})", ""]
+    lines += ["", f"每个测试请求均收到有效的两题响应。[逐请求耗时与测试时长]({path.with_suffix('.json').name})", ""]
     path.write_text("\n".join(lines), encoding="utf-8")
 
 

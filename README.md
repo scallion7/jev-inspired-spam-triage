@@ -75,7 +75,6 @@ source .venv/bin/activate
 python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.8.0
 python -m pip install -r requirements.txt
 python -m risk_funnel run --out runs/demo
-python -m risk_funnel verify --run runs/demo
 ```
 
 </details>

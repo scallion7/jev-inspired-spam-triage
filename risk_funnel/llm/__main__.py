@@ -30,7 +30,7 @@ def parser():
     p.add_argument("--config", type=Path, default=Path(__file__).resolve().parents[2] / "llm.json")
     subs = p.add_subparsers(dest="action", required=True)
     commands = {name: subs.add_parser(name, help=help_text) for name, help_text in (
-        ("prepare", "clean public data and freeze split fingerprints"),
+        ("prepare", "clean public data and create fixed experiment splits"),
         ("vote", "score training and feedback with a real instruct model"),
         ("govern", "merge teacher and reviewer ballots and optional signed arbitration"),
         ("preflight", "check real adapter and head gradients on two training messages"),
