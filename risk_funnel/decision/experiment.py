@@ -15,7 +15,7 @@ from .data import PERMUTATIONS, STANDARD, VERSION, YOUTUBE_SHA, incoming_cases, 
 from .deployment import Runtime, export, latency_stats
 from .evaluation import (answers, option_names, prediction_rows, probabilities, quantization_diff, rule_predictions,
                          rule_temperature, summarize, temperatures, write_jsonl)
-from .governance import accepted, adjudicate, counts, evaluation_labels, export_pending, govern, judge
+from .governance import accepted, adjudicate, counts, evaluation_labels, govern, judge
 from .model import Codec, DecisionModel, logits, train
 
 
@@ -29,15 +29,13 @@ def prepare(sms, cache, cfg, out, incoming=None, decisions=None, gold=None):
     parts["feedback"] = sorted(parts["feedback"] + returned, key=lambda r: r.id)
     ledger, pair = govern(parts, cfg)
     ledger += judge(external, pair, "external", cfg)
-    messages = {r.id: r for r in [*sms, *returned, *external]}
-    for name, roles in (("arbitration", {"train","feedback"}), ("evaluation-arbitration", {"validation","test","external"})):
-        export_pending([r for r in ledger if r["split"] in roles], messages, out / f"{name}.csv")
     adjudicate(ledger, decisions, {"train","feedback"})
     adjudicate(ledger, gold, {"validation","test","external"})
     write_csv(out / "governance.csv", ledger[0].keys(), ledger)
-    fields = ("id", "split", "policy_version", "reviewer", "reason", "rule_note")
-    write_csv(out/"policy-feedback.csv", fields, ({k:r[k] for k in fields} for r in ledger
-              if r["rule_note"] and r["split"] in ("train","feedback")))
+    if decisions is not None:
+        fields = ("id", "split", "policy_version", "reviewer", "reason", "rule_note")
+        write_csv(out/"policy-feedback.csv", fields, ({k:r[k] for k in fields} for r in ledger
+                  if r["rule_note"] and r["split"] in ("train","feedback")))
     parts["external"] = external
     provenance = {key: hashlib.sha256(path.read_bytes()).hexdigest() if path else None for key, path in
                   (("incoming",incoming), ("arbitrations",decisions), ("evaluation_arbitrations",gold))}

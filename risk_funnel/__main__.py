@@ -2,7 +2,6 @@ import argparse
 import json
 import os
 import sys
-from datetime import datetime, timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -68,11 +67,12 @@ def main():
     from .decision.cli import register
     register(commands)
     commands.add_parser("fetch", help="Download the public dataset and base model")
-    review = commands.add_parser("review", help="Export a blind review queue with editable labels")
+    # Legacy standalone export for comparison with historical CSV runs. The pipeline never calls it.
+    review = commands.add_parser("review", help="Export the unlabelled feedback sample for offline comparison")
     review.add_argument("--out", type=Path, default=Path("review-queue.csv"))
     run = commands.add_parser("run", help="Train, freeze, benchmark and render an experiment")
-    run.add_argument("--out", type=Path, help="New run directory (default: timestamp under runs/)")
-    run.add_argument("--reviews", type=Path, help="Apply completed rows from a review CSV")
+    run.add_argument("--out", type=Path, default=Path("runs/demo"), help="Output directory (default: runs/demo)")
+    run.add_argument("--reviews", type=Path, help=argparse.SUPPRESS)
     prediction = commands.add_parser("predict", help="Score one SMS per line using a saved policy")
     prediction.add_argument("--run", type=Path, required=True)
     prediction.add_argument("--policy", help="Default: primary policy frozen during training")
@@ -102,8 +102,7 @@ def main():
         cfg = config(args.config)
         rows, cleaning = load_corpus(archive)
         parts = split(rows, cfg["seed"])
-        timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
-        out = args.out or Path("runs") / timestamp
+        out = args.out
         if out.exists():
             raise ValueError(f"Output already exists: {out}. Choose a new path.")
         out.parent.mkdir(parents=True, exist_ok=True)
@@ -111,7 +110,7 @@ def main():
             base = FastModel.fit(parts["train"], cfg["seed"])
             queue = review_queue(parts["feedback"], base, cfg["review_size"])
             export_queue(queue, out)
-            print(f"{len(queue)} review items: {out}")
+            print(f"{len(queue)} feedback samples: {out}")
             return
         from .pipeline import run_experiment
 

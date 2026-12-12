@@ -1,0 +1,63 @@
+{
+  "artifact_id": "727895895387b77616fa3bfb0b47ce6cb651f1f65ef7ad20ab8582e4db727e1a",
+  "dataset_id": "28f3f03f84ebab4f8dc4312423201ef7a1561553ecc32ddae9fa92d972c7debe",
+  "decision": {
+    "any_record_flip": 0.01675977653631285,
+    "ece": 0.06724656316330546,
+    "flip": 0.005353817504655494,
+    "joint_accuracy": 0.946927374301676,
+    "question_accuracy": 0.9483240223463687,
+    "records": 716,
+    "risk_accuracy": 0.9483240223463687,
+    "risk_ece": 0.07619721379639495,
+    "risk_f1": 0.9446935724962631,
+    "route_accuracy": 0.9483240223463687,
+    "route_ece": 0.060005230368131976,
+    "route_macro_f1": 0.9445425050986996
+  },
+  "fp8_layers": 0,
+  "int4_layers": 0,
+  "precision": "bf16",
+  "predictions_sha256": "d381601b162ce9ec11da24b7f08a8fa91f7683663a1f77a1f840a7ee01db1b03",
+  "risk_confusion": {
+    "accuracy": 0.9483240223463687,
+    "f1": 0.9446935724962631,
+    "fn": 34,
+    "fp": 3,
+    "n": 716,
+    "positives": 350,
+    "precision": 0.9905956112852664,
+    "recall": 0.9028571428571428,
+    "tn": 363,
+    "tp": 316
+  },
+  "same_risk_with_rule": {
+    "any_record_flip": 0.009776536312849162,
+    "ece": 0.071155733371071,
+    "flip": 0.004655493482309125,
+    "joint_accuracy": 0.9483240223463687,
+    "question_accuracy": 0.9490223463687151,
+    "records": 716,
+    "risk_accuracy": 0.9483240223463687,
+    "risk_ece": 0.07619721379639495,
+    "risk_f1": 0.9446935724962631,
+    "route_accuracy": 0.9497206703910615,
+    "route_ece": 0.06611425294574699,
+    "route_macro_f1": 0.9463484463175548
+  },
+  "split": "video_holdout",
+  "word_with_rule": {
+    "any_record_flip": null,
+    "ece": 0.047204547628309314,
+    "flip": null,
+    "joint_accuracy": 0.888268156424581,
+    "question_accuracy": 0.8910614525139665,
+    "records": 716,
+    "risk_accuracy": 0.888268156424581,
+    "risk_ece": 0.05154644779405366,
+    "risk_f1": 0.8746081504702194,
+    "route_accuracy": 0.8938547486033519,
+    "route_ece": 0.04286264746256509,
+    "route_macro_f1": 0.8913737495046804
+  }
+}

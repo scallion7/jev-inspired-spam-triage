@@ -8,12 +8,10 @@ from safetensors.torch import load_file, save_file
 from transformers import AutoConfig, AutoTokenizer, Qwen3_5ForConditionalGeneration
 
 from ..corpus import LABELS, normalize
-from ..decision.data import OPTIONS, ROUTES, SENDERS, STANDARD, VERSION
+from ..decision.data import ROUTES, SENDERS, STANDARD, VERSION
 from ..decision.evaluation import option_names, probabilities
-from ..io import write_json
-from ..decision.revision_data import fingerprint
-from .data import digest, model_record
-from .prompt import Codec, PROMPT_VERSION
+from .data import checkpoint_files, manifest_for, seal
+from .prompt import Codec
 
 
 def cuda_device():
@@ -88,26 +86,6 @@ def save_weights(model, directory):
     model.backbone.save_pretrained(directory / "adapter", safe_serialization=True, save_embedding_layers=False)
     save_file({k: v.detach().cpu().contiguous() for k, v in model.head.state_dict().items()},
               str(directory / "head.safetensors"))
-
-
-def checkpoint_files(directory):
-    files = [directory / "head.safetensors", directory / "training-ids.jsonl"]
-    for folder in ("adapter", "tokenizer", "fast"):
-        files.extend(p for p in (directory / folder).rglob("*") if p.is_file() and p.name != "README.md")
-    return {str(p.relative_to(directory)): fingerprint(p) for p in files}
-
-
-def seal(directory, manifest):
-    manifest = dict(manifest, files=checkpoint_files(directory), policy=VERSION,
-                    prompt=PROMPT_VERSION, options=OPTIONS)
-    write_json(directory / "model.json", {**manifest, "artifact_id": digest(manifest)})
-
-
-def manifest_for(directory):
-    info = model_record(directory)
-    if info["files"] != checkpoint_files(directory):
-        raise ValueError("Model files differ from the saved checkpoint")
-    return info
 
 
 PROJECTIONS = {"q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj",
@@ -199,7 +177,17 @@ class Runtime:
         self.precision = precision
         self.codec = Codec(AutoTokenizer.from_pretrained(directory / "tokenizer"), self.meta["max_tokens"])
 
+    graph = None
+
+    def enable_graph(self, example, width=192, solve=False):
+        from .graph import SingletonGraph
+        self.graph = SingletonGraph(self, example, width, solve)
+
     def scores(self, rows, batch_size, order=STANDARD):
+        if self.graph is not None and len(rows) == 1 and batch_size > 0:
+            result = self.graph.score(rows[0], order)
+            if result is not None:
+                return result
         return scores(self.model, self.codec, rows, self.device, batch_size, order)
 
     def decide(self, item):

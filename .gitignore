@@ -19,3 +19,19 @@ review-queue.csv
 __pycache__/
 *.py[cod]
 .DS_Store
+# Corpus-aligned metrics and raw observations. Do not publish weights or live SMS journals.
+!/runs/gpu2/governed-9b-adapted-validation/
+!/runs/gpu2/governed-[24]b-adapted/
+/runs/gpu2/governed-[24]b-adapted/*
+!/runs/gpu2/governed-[24]b-adapted/model.json
+!/runs/gpu2/governed-[24]b-adapted-test/
+!/runs/gpu2/governed-[24]b-adapted-video_holdout/
+!/runs/gpu2/governed-[24]b-vs-9b-*/
+!/runs/gpu2/feedback-loop/
+/runs/gpu2/feedback-loop/*
+!/runs/gpu2/feedback-loop/study.json
+!/runs/gpu2/fast-feedback/
+/runs/gpu2/fast-feedback/*
+!/runs/gpu2/fast-feedback/selection.json
+!/runs/gpu2/feedback-loop/policy.json
+!/runs/gpu2/feedback-loop/candidate-*-validation/

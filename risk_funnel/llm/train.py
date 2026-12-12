@@ -34,6 +34,11 @@ def training_labels(rows, ledger, training_recipe):
 
 def loss_sum(model, codec, batch, orders, device, weight):
     logits = model(*codec.batch(batch, orders, device))
+    return decision_loss(logits, batch, weight)
+
+
+def decision_loss(logits, batch, weight):
+    device = logits.device
     y = torch.tensor([r["target"] for r in batch], device=device)
     risk = F.cross_entropy(logits[:, :2], y[:, 0], reduction="none")
     action = F.cross_entropy(logits[:, 2:], y[:, 1], reduction="none")
@@ -176,10 +181,11 @@ def mine(args, cfg):
         if meta["dataset_id"] != data.id or meta["labels_id"] != label_id or meta["parent_artifact"] is not None:
             raise ValueError("Mining requires a first-round model with the same dataset and governance")
         pool = training_labels(data.rows("feedback"), ledger, meta["recipe"])
-        if not pool:
-            raise ValueError("No feedback records have an admitted label")
-        runtime = Runtime(args.model, manifest=meta)
-        probs = probabilities(runtime.scores(pool, cfg["eval_batch_size"]), meta["temperatures"]["sms"])
+        # An entirely filtered pool is a valid no-retrain outcome.
+        probs = np.empty((0, 5))
+        if pool:
+            runtime = Runtime(args.model, manifest=meta)
+            probs = probabilities(runtime.scores(pool, cfg["eval_batch_size"]), meta["temperatures"]["sms"])
         attempts = []
         for row, (risk, route), p in zip(pool, answers(probs).tolist(), probs, strict=True):
             risk_wrong, route_wrong = np.array([risk, route]) != row["target"]

@@ -3,7 +3,7 @@
 | 实验环节 | 首版 CPU 项目 | 已运行的 BERT 与词模型实验 |
 |---|---|---|
 | 业务状态、候选项和判定规范 | 一条短信，一个风险标签 | 文本加发送者关系，风险两选一、处置三选一。每个选项的英文规范都进入编码器。在一个前向中读取五个位置，分别归一化。[状态与规范](../risk_funnel/decision/data.py) |
-| 教师重标、第二模型复核、分歧仲裁 | 初版挑选不确定样本，读取原标注 | 四折按模板分组的折外教师，全量保存两套概率、原标注、标记原因、处理状态及最终标签。可导入署名仲裁与规则建议。[标签治理](../risk_funnel/decision/governance.py) |
+| 教师重标、第二模型复核、自动筛选 | 初版挑选不确定样本，读取原标注 | 四折按模板分组的折外教师，全量保存两套概率、原标注、标记原因、处理状态及最终标签。仅采纳两模型一致且置信度达标的训练和反馈样本。[标签治理](../risk_funnel/decision/governance.py) |
 | 错例回流、再次训练 | 轻模型反馈回训与随机对照 | 双题模型先跑独立反馈池，对判错记录按相同治理规则决定是否回训，再从同一基座训练。支持另行导入新案例，对已保留的跨分区模板去重。首版随机对照也新增逐条凭据与成本重算。[实验入口](../risk_funnel/decision/experiment.py) |
 | 模型容量与参数高效训练 | 完整微调一种 BERT | 用预训练 MLM 的 yes/no 得分作同基座参照。冻结编码器，在注意力的 Q、V 上训练 LoRA，同时训练读出层。1 层与 2 层用 128 维 BERT-Tiny，4 层用 256 维 BERT-Mini，共用训练行、种子和轮数。[训练实现](../risk_funnel/decision/model.py) |
 | 两份评测集、逐题与联合指标 | 单短信测试集、F1 和切片 | 短信留出集与独立采集的 YouTube 留言分别评测。公布每题准确率、两题全对率、ECE 和换序翻转率。每条样本实际改变输入顺序三次。支持导入其他模型的逐条分布，用同一评分器比较。[评测实现](../risk_funnel/decision/evaluation.py) |
@@ -15,7 +15,7 @@
 
 风险题使用公开语料的原始标注。发送者关系是根据文本 ID 生成的模拟业务字段，生成过程不读风险标签。处置题使用版本化策略 `sms-routing-v1`。屏蔽名单一律隔离，已保存联系人发来的垃圾短信进入复核，陌生人的垃圾短信隔离，其他正常短信放行。例如同一条中奖促销在已保存联系人和陌生人场景下有相同风险、不同处置答案。两题的参考标签有关联，联合准确率反映这套处置策略的一致性。
 
-在 CPU 基线中，教师为词级 TF-IDF 逻辑回归，复核器为字符 n-gram ComplementNB。两者均只接触训练标签。训练区对每条短信使用折外模型，其他分区使用全部训练行拟合的模型。两模型一致且两者最高分都达到配置下限时采纳共识，对分歧或低置信记录保留人工仲裁入口。未决训练行暂缓入训，验证及测试默认保留公开标签。模型共识改标的正确率仍需独立审核。
+在 CPU 基线中，教师为词级 TF-IDF 逻辑回归，复核器为字符 n-gram ComplementNB。两者均只接触训练标签。训练区对每条短信使用折外模型，其他分区使用全部训练行拟合的模型。两模型一致且两者最高分都达到配置下限时采纳共识。程序自动跳过有分歧或置信度不足的训练和回训样本。验证和测试默认沿用公开标签。
 
 在这套已知规则下，词级模型判定风险后直接执行规则，在短信和独立留言上的两题全对率分别是 98.93% 和 55.69%。四层 LoRA 分别为 97.48% 和 54.62%。两层模型加入 57 条回流记录前后，短信两题全对率均为 80.14%。因此可以在简历里报告发现了多少错例、多少进入回训，也应区分回训在两个集合上实际产生的效果。[全部模型和两个测试集的结果](../reports/decision/REPORT.md)
 
@@ -39,13 +39,11 @@ python -m risk_funnel decision predict --run runs/decision-demo --artifact runs/
   --sender unknown --text 'Can we meet after lunch?'
 ```
 
-如有人工复核，先生成队列。`arbitration.csv` 面向训练和反馈，`evaluation-arbitration.csv` 单独列出评测区的疑难记录与共识改标提案。填写 `review_label`、`reviewer`、`reason` 后再导入，留空的评测行沿用公开标签。训练侧的可选 `rule_note` 会进入 `policy-feedback.csv`，供人工修订下一版规范。新到的已标记案例可用 `--incoming field.csv` 传给治理与训练两个命令，列名为 `text,sender,risk,reason`。运行目录保留导入时的发送者状态、标签及给出标签的理由。
+CPU 基线和双题实验默认分别写入 `runs/demo` 和 `runs/decision-demo`，已有结果时停止，避免自动生成带时间戳的副本。历史标签导入参数只用于重放旧实验。
 
-```bash
-python -m risk_funnel decision govern --out runs/decision-review
-python -m risk_funnel decision run --adjudications runs/decision-review/arbitration.csv \
-  --evaluation-adjudications runs/decision-review/evaluation-arbitration.csv --out runs/decision-reviewed
-```
+`decision run` 默认自动完成标签筛选和反馈回放，无需人工介入。程序用反馈池原标和处置规则找出初版错例，再按双模型共识筛选回训样本。`returned-cases.csv` 记录每条反馈的预测、筛选状态和入训结果。
+
+新到的已标记案例可用 `--incoming field.csv` 传给 `decision govern` 或 `decision run`，列名为 `text,sender,risk,reason`。运行目录保留导入时的发送者状态、标签及给出标签的理由。
 
 本地服务仅监听回环地址。压测命令自行启动临时服务并在结束时释放端口。多个副本各自加载模型，客户端轮询同一台机器上的服务实例。返回的墙钟分位数包含 HTTP 连接和排队。
 
@@ -73,6 +71,6 @@ python -m risk_funnel decision compare --run runs/decision-demo --set test \
   --predictions runs/decision-demo/test/lora_4L.jsonl --errors runs/sms-4L-errors.csv
 ```
 
-上述命令按置信度从高到低导出答错的题，附上参考答案、模型选择和文本。四层模型在短信上共有 46 道错题，涉及 26 条短信，其中 26 道错题的预测置信度达到 0.90。在跨域留言中，1,420 道错题里有 1,175 道达到这一阈值。逐题清单可用来抽查错标，也能看到模型在新语料上有多确信自己的错误判断。确认错标仍需人工对照规范。
+上述命令按置信度从高到低导出答错的题，附上参考答案、模型选择和文本。四层模型在短信上共有 46 道错题，涉及 26 条短信，其中 26 道错题的预测置信度达到 0.90。在跨域留言中，1,420 道错题里有 1,175 道达到这一阈值。逐题清单用于分析跨域高置信错误，模型置信度本身不能证明原标有误。
 
 CPU 实验记录了离线回放、模型导出、量化和服务压测结果。[本地双题实验报告](../reports/decision/REPORT.md) · [本机 HTTP 压测](../reports/decision/http-benchmark.md)

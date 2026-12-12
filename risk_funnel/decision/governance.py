@@ -10,7 +10,6 @@ from sklearn.pipeline import make_pipeline
 
 from ..corpus import LABELS
 from ..fast import FastModel
-from ..io import write_csv
 from .data import VERSION
 
 
@@ -62,15 +61,6 @@ def govern(parts, cfg):
 def needs_arbitration(row):
     return row["status"] == "pending" or (
         row["split"] in ("validation", "test", "external") and row["status"] == "relabelled")
-
-
-def export_pending(ledger, messages, path):
-    fields = ("id", "text", "split", "policy_version", "original", "teacher_spam", "reviewer_spam",
-              "flag", "status", "final_label", "review_label", "reviewer", "reason", "rule_note")
-    write_csv(path, fields, (
-        {**{k: d[k] for k in fields if k in d}, "text": messages[d["id"]].text,
-         "review_label": "", "reviewer": "", "reason": ""}
-        for d in ledger if needs_arbitration(d)))
 
 
 def adjudicate(ledger, path, allowed_splits):

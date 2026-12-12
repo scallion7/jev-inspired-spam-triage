@@ -32,22 +32,24 @@ python -m risk_funnel.llm --help
 ```bash
 source .venv-llm/bin/activate
 CUDA_VISIBLE_DEVICES="$(nvidia-smi -i 2 --query-gpu=uuid --format=csv,noheader)" \
-    TEACHER_LAYER_GROUP_ROWS=32 STRICT_CONSENSUS=1 ADAPT_COMMENTS=1 \
+    TEACHER_LAYER_GROUP_ROWS=32 JEV_OFFLOAD_STUDENT=1 STRICT_CONSENSUS=1 ADAPT_COMMENTS=1 \
     bash scripts/run-llm.sh runs/qwen9b
 ```
 
-脚本使用新的输出目录，将实际配置保存为 `config.json`。完成清洗、双模型复核和初训后，从反馈池挖掘错例。有合格错例就回训，然后在开发分区自动选定模型。脚本保存各轮留出评测，并对入选模型测量 BF16 与量化推理成本。反馈池没有合格错例时选用首轮。最后一行给出入选模型目录。训练中断后可用分阶段命令继续，已完成的阶段各自保存在独立目录。
+脚本使用新的输出目录，以 `config.json` 相对链接引用配置。运行期间应保持配置不变，模型清单记录训练配方。完成清洗、双模型复核和初训后，从反馈池挖掘错例。有合格错例就回训，然后在开发分区自动选定模型。脚本保存各轮留出评测，并对入选模型测量 BF16 与量化推理成本。反馈池全部被过滤或没有合格错例时，`mine` 输出空的 `selected` 列表，脚本跳过回训，沿用首轮继续复测和成本实验。最后一行给出入选模型目录。训练中断后可用分阶段命令继续，已完成的阶段各自保存在独立目录。
 
 | 可选参数 | 用法 |
 |---|---|
 | `LLM_CONFIG=path/to/config.json` | 使用自己的模型路径、种子、最大长度、批大小、梯度累积和预算网格。 |
 | `SHARD_JUDGES=1` | 对 27B 教师及独立复核器启用 Accelerate 自动放置。 |
 | `TEACHER_LAYER_GROUP_ROWS=32` | 单张 24 GiB 卡上分组加载 27B 教师，默认放置预算 21 GiB，可用 `TEACHER_GPU_GIB` 调整。 |
+| `JEV_OFFLOAD_STUDENT=1` | 主脚本仅在 9B 初训和反馈回训时将冻结的词嵌入、前馈权重放在主机。量化、扩展实验和 HTTP 测量使用 GPU 常驻权重。 |
 | `STRICT_CONSENSUS=1` | 教师与复核器都须在两种选项顺序下稳定且一致才采纳。 |
+| `EXTENDED_STUDY=1` | 在主实验后执行[扩展实验](#study)。包括小模型训练、零样本、反馈对照、跨域复测、费用选型与 HTTP 回放。 |
 | `ADAPT_COMMENTS=1` | 将两个视频的支持集加入训练，使用第三个视频校准评论概率，在另外两个视频上评测。 |
 | `QUANT_PRECISION=int4` | 默认。对每个留出集做 BF16 与 INT4 权重量化的逐条配对，再用同一候选测七档预算。RTX 3090 使用项目现有 PyTorch 环境。 |
 | `QUANT_PRECISION=fp8` | 选择 FP8，需下文的 TorchAO 和兼容卡。也支持原参数 `WITH_FP8=1`。设为 `QUANT_PRECISION=none` 可仅运行 BF16。 |
-| `CNY_PER_HOUR` | 设为实际使用的整机人民币小时租价。省略时只报告时间、显存和调用量。 |
+| `CNY_PER_HOUR` | 设为实际使用的整机人民币小时租价。省略时基础漏斗只报告时间、显存和调用量。扩展实验的模拟费用默认采用 4 元/小时、每次误报 0.01 元、每次漏报 0.05 元。 |
 
 ## 分阶段运行
 
@@ -89,13 +91,13 @@ candidate=$(python -c 'import json, sys; print(json.load(open(sys.argv[1]))["sel
 jev evaluate --data "$r/data" --model "$r/$candidate" --split test --out "$r/$candidate-sms"
 ```
 
-两名评审各自对 A/B 和 B/A 两种提示运行推理，在每种提示的最后一步只在两个答案 token 间归一化，再将两次分数按语义平均。输入含判定规范与消息正文。训练区和反馈区才进入投票。置信共识可以修订源标签，有分歧或低置信的记录进入 `arbitration.csv`。可填写 `review_label`、`reviewer`、`reason`，用 `govern --adjudications 已填写的.csv` 输出新的标签版本，再用新版本开始一组训练。留出集保留公共数据的标注。受限候选之间的概率用于治理，模型定案的正确率仍需人工抽查。
+教师和复核模型各自对 A/B 和 B/A 两种提示运行推理，在每种提示的最后一步只在两个答案 token 间归一化，再将两次分数按语义平均。输入含判定规范与消息正文。训练区和反馈区才进入投票。共识达标时自动采纳。两者分歧或置信度不足时，`ledger.jsonl` 用 `disagree` 或 `low_confidence` 标记原因，`final_label` 留空。为兼容历史记录，`pending` 表示本轮不采纳，训练和反馈挖掘会自动跳过。验证集与留出集沿用公开标签。
 
-给 `jev govern` 加上 `--require-order-agreement`，可要求教师和复核器各自在两种选项顺序下都选中同一语义标签。两份均值已达标且彼此同意时，若任一模型发生换序翻转或任一次恰好平票，该条以 `order_unstable` 进入仲裁队列。可用同一批票据比较两种规则的采纳量。[3B 复核票审计](../reports/reviewer-audit/REPORT.md)
+给 `jev govern` 加上 `--require-order-agreement`，可要求教师和复核器各自在两种选项顺序下都选中同一语义标签。两份均值已达标且彼此同意时，若任一模型发生换序翻转或任一次恰好平票，该条标记为 `order_unstable` 并自动跳过。可用同一批票据比较两种规则的采纳量。[3B 复核票审计](../reports/reviewer-audit/REPORT.md)
 
-冻结 Qwen 文本主干，在全注意力的 Q/V 投影、线性注意力的输入和输出投影上训练 LoRA。五项规范全部放在读出位置之前，让因果模型在打分时看全两题。每项候选都有自己的读出位置，共用一个标量头。训练时随机打乱候选顺序，然后按语义还原为两个和三个 logits 分别计算交叉熵。置信共识样本的风险题另混入教师软分布，人工仲裁样本采用签署标签。默认按短信验证集两题全对率选轮次，并在 LoRA 合并后拟合逐题温度。[模型与读出实现](../risk_funnel/llm/model.py) · [Qwen3.5 的 Transformers 实现](https://github.com/huggingface/transformers/blob/v5.4.0/src/transformers/models/qwen3_5/modeling_qwen3_5.py)
+冻结 Qwen 文本主干，在全注意力的 Q/V 投影、线性注意力的输入和输出投影上训练 LoRA。五项规范全部放在读出位置之前，让因果模型在打分时看全两题。每项候选都有自己的读出位置，共用一个标量头。训练时随机打乱候选顺序，然后按语义还原为两个和三个 logits 分别计算交叉熵。置信共识样本的风险题可混入教师软分布。默认按短信验证集两题全对率选轮次，并在 LoRA 合并后拟合逐题温度。[模型与读出实现](../risk_funnel/llm/model.py) · [Qwen3.5 的 Transformers 实现](https://github.com/huggingface/transformers/blob/v5.4.0/src/transformers/models/qwen3_5/modeling_qwen3_5.py)
 
-回流只读独立反馈池，先选风险误判，再考虑仅错处置的记录，同类按相关错题置信度排序，每个模板最多入选一次。训练入口重新从冻结切分取样，用样本 ID、标签治理版本和首轮训练配置核对回流记录。回训从首轮所用的基座提交重新初始化。若 `selection.json` 中的 `selected` 为空，手动流程可直接评测首轮产物。
+主脚本的 LoRA 回训只读独立反馈池，先选风险误判，再考虑仅错处置的记录，同类按相关错题置信度排序，每个模板最多入选一次。训练入口重新从冻结切分取样，用样本 ID、标签治理版本和首轮训练配置核对回流记录。回训从首轮所用的基座提交重新初始化。若 `selection.json` 中的 `selected` 为空，手动流程可直接评测首轮产物。
 
 ## 跨域、模型容量与推理精度
 
@@ -135,7 +137,7 @@ jev funnel --data "$r/data" --model "$r/$candidate" --precision fp8 --out "$r/fu
 
 | 产物 | 能回答的问题 |
 |---|---|
-| `data/manifest.json`、`labels/ledger.jsonl` | 各分区来自哪版语料，教师和复核器的分数如何，哪些记录暂缓或经人工签署？ |
+| `data/manifest.json`、`labels/ledger.jsonl` | 各分区来自哪版语料，教师和复核器的分数如何，哪些记录获采纳或因何被过滤？ |
 | `first/model.json`、`first/training-ids.jsonl` | 使用哪个基座提交、LoRA 配置和轮次，短信、留言与反馈分别有多少条入训？ |
 | 评测目录的 `report.json`、`predictions.jsonl`、`errors.csv` | 风险 F1、处置宏 F1、联合准确率、校准误差、三种换序翻转率如何，哪些是高置信错例？ |
 | 对照目录的 `comparison.json` | 逐条配对后改对及新增错误各有多少，联合准确率差及模板组 bootstrap 区间是多少，两组概率的 KL 与 top-1 一致率如何？ |
@@ -164,3 +166,96 @@ curl -s http://127.0.0.1:8765/decide -H 'Content-Type: application/json' \
 set -o pipefail
 gh release download qwen-governance-ablation --pattern qwen-governance-checkpoints.tar.gz --output - | tar -xz
 ```
+
+<a id="study"></a>
+
+## 扩展实验与自动服务
+
+从数据清洗开始时，按[首页命令](../README.md#复现大模型实验)启用 `EXTENDED_STUDY=1`，主脚本会调用 [run-study.sh](../scripts/run-study.sh)。保留默认的 9B 主模型。新增 2B、4B 和两个未微调 9B 对照需要对应的固定版本基座。所有模型在本地运行，未调用付费 API。已完成主流程时，可给下列命令传入已有运行目录。训练和标签读取已有产物，测时实验会更新同一份结果。
+
+```bash
+source .venv-llm/bin/activate
+export CUDA_VISIBLE_DEVICES="$(nvidia-smi -i 2 --query-gpu=uuid --format=csv,noheader)"
+export CUDA_DEVICE_ORDER=PCI_BUS_ID OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4
+export TOKENIZERS_PARALLELISM=false
+bash scripts/run-study.sh runs/qwen9b
+```
+
+`runs/gpu2` 使用历史命名，已有模型和新建的 2B、4B、反馈检查点在本机保留。运行 `bash scripts/run-study.sh runs/gpu2` 需要这些本地附件。新检出仓库只含实验清单、对照和必要的原始预测，历史发布附件不含本次训练的小模型与反馈检查点。跨机器重新训练请从上方主流程使用独立运行目录。完整实验使用同一份配置和固定数据指纹，模型、策略、预测或反馈校验不一致时停止。
+
+### 分开复现各项实验
+
+以下命令对应本机已有目录。归档原始预测可直接在 CPU 上重算异常指标与 ExAIS 分流，需有经校验的 ExAIS 缓存或允许程序首次下载公开语料。
+
+```bash
+r=runs/gpu2
+m=$r/governed-9b-adapted
+d=reports/reviewer-audit
+python -m risk_funnel.llm.robustness --save
+python -m scripts.adapted_cascade --verify
+python -m scripts.verify_study
+```
+
+下列各项需要模型文件。错例、等量随机、不确定性和高置信错例共享当轮的抽样上限。已完成轮次按设置和模型哈希恢复。历史反馈池按模板族随机分批，事件回流按时间分批。默认缓存 Qwen 的五个候选向量，只更新共享决策头和校准温度。每轮比较当前模型与候选，严格改善才更新。所有路径锁定后再打开留出集。对冻结池可以配置 `--update lora` 从相同的基座和累计采纳样本重新训练，使用不同训练配置的独立输出目录。该模式会显著增加计算量。
+
+```bash
+python -m risk_funnel.llm.feedback --data "$r/data" --model "$m" --governance "$r/labels-strict" \
+    --rounds 3 --batch-size 8 --holdouts --out "$r/feedback-loop"
+python -m risk_funnel.llm.fast_update --data "$r/data" --model "$m" --governance "$r/labels-strict" \
+    --out "$r/fast-feedback"
+python -m scripts.matched_students --size 2b
+python -m scripts.matched_students --size 4b
+python -m scripts.zero_shot --batch-size 16
+python -m scripts.adapted_cascade --save
+```
+
+`scripts.zero_shot --external FILE.jsonl` 可在 CPU 离线复评已有第三方预测。每个测试短信和留出留言 ID 恰好一条，字段为 `id`、`risk_label`、`route_label`，取值沿用本项目候选集。不会向第三方发送数据。自由生成组最多解码 4 个 token，需在限额内结束并符合二字母格式，失败样本计为两题错误。
+
+### 选定成本策略并压测
+
+```bash
+python -m scripts.development_scores --data "$r/data" --model "$m" --batch 8 --precision bf16 int4
+python -m risk_funnel.llm.cost --data "$r/data" --model "$m" --out "$d/policy.json" \
+    --cny-per-hour 4 --fp-cny 0.01 --fn-cny 0.05 --max-budget 0.20 --max-fpr 0.03 \
+    --min-precision 0.80 --min-recall 0.95 --max-gib 24
+python -m scripts.benchmark_cascade --data "$r/data" --model "$m" --policy "$d/policy.json" \
+    --samples 1032 --clients 1 8 32 --graph-width 192 --compare-eager --compare-solve \
+    --out "$d/cascade-http.json"
+python -m scripts.benchmark_cascade --data "$r/data" --model "$r/governed-2b-adapted" \
+    --budget 1 --wait-ms 0 --batch-size 1 --samples 100 --clients 1 --graph-width 192 \
+    --compare-eager --compare-solve --out "$d/graph-2b.json"
+for size in 2b 4b 9b; do
+    python -m scripts.audit_serving --dual-graph "$r/governed-$size-adapted" --save
+done
+```
+
+示例的价格和约束可通过 `CNY_PER_HOUR`、`FP_CNY`、`FN_CNY`、`MAX_BUDGET`、`MAX_FPR`、`MIN_PRECISION`、`MIN_RECALL`、`MAX_GIB` 传入扩展脚本。费用估算将预热后的单条 CPU 处理秒数乘以输入量，再加批量专家每条秒数乘以调用量，折算整机租价后加误报和漏报损失。显存限制只约束预热后已分配的显存，INT4 还需要加载和转换 BF16 的启动空间。将 `--out "$d/policy.json"` 换成 `--validation-only` 即可探索单价和约束，不读测试集、不覆盖策略。验证集无可行策略时直接停止。测试集不达标会写入 `acceptance=failed` 和违反的条件，仍允许本地诊断回放。程序不会改动部署。
+
+只有 BF16 常驻权重可用 `--graph-width 192`，对单请求复用 CUDA 图。加 `--graph-solve` 时在图中用单位下三角方程求解短序列的门控增量注意力。超长输入和批量请求沿用常规执行路径。两种加速模式都用预热样本校验候选首选项。直接双题服务同样支持 `python -m risk_funnel.llm serve --model "$r/governed-2b-adapted" --graph-width 192 --graph-solve`。长样本不会因为图宽额外截断。量化或纯初筛实验请省略三个图对照参数。
+
+三轮对照的入选检查点与主流程选轮不同时，扩展脚本还会为它独立采集两种精度的开发分数。调用 `risk_funnel.llm.cost --infer-routed` 后，仅对冻结策略选中的留出样本执行 GPU 复判，分数直接保存在 `feedback-loop/policy.json`，避免另存整份留出预测。
+
+### 服务和时间段反馈
+
+要在本机验证自动回流，可在已绑定单张 GPU 的大模型环境中执行 `RUN_JUDGE_SMOKE=1 python -m unittest discover -s tests -p test_cost_events.py`。测试使用 `runs/gpu2` 的数据和初筛器、固定版本的 27B 与 3B 权重及 ExAIS 缓存。它向临时回环服务提交合成短信和去重对照，测试结束时自动清理临时日志与候选。
+
+```bash
+python -m risk_funnel.llm.serving --data "$r/data" --model "$m" --policy "$d/policy.json" --port 8765
+```
+
+回环接口接受上文的 `POST /decide`。服务按校准分数与所属分支阈值判定风险，再用发送关系推导动作。读取 `risk_label` 和 `route_label` 作为最终决策。冻结的短信策略仅接收 `sms`，不会把短信阈值直接用于留言。使用 `--budget 0.1` 替代 `--policy` 可显式试验另一组参数，支持已适配的留言域。每个进程独立限制每窗前缀的调用数，重启时计数清零。多副本没有共享全局配额。
+
+`GET /metrics` 提供分支计数、已预留调用数、实际复判数、批量分布、队列深度、失败熔断和最近一窗初筛分数相对开发集的分布距离。默认最多积累 4 条、等待 2 ms、队列容量 32。超时 5 秒或队满时立即沿用初筛判定。连续 3 次超时或推理失败后暂停复判 30 秒，再自动尝试。失败不退还预算。分布漂移是监测信号，不能代替有标签的质量评测。
+
+日志默认关闭。开启时给服务增加 `--events runs/live/events.jsonl`，响应带 `request_id`。日志含规范化后的正文，仍可能含隐私信息，仅应在获准的本地范围启用。以下示范按带时区的已结束区间采集短信，使用同一事件文件，左闭右开。运行时将起止时间换成实际采集区间。脚本会取复判样本及随机抽取的 10% 初筛样本，按请求 ID 的哈希稳定抽取，排除重复模板、较早记录、项目评测与 ExAIS 模板。保留后续时间段供独立验收。
+
+```bash
+python -m risk_funnel.llm.events --events runs/live/events.jsonl --model "$m" --data "$r/data" \
+    --start "$START" --stop "$STOP" --fast-fraction 0.1 --out runs/live/cohort
+python -m risk_funnel.llm.fast_update --data "$r/data" --model "$m" --fast-cut 0.70 \
+    --incoming runs/live/cohort/feedback.json --out runs/live/fast
+python -m risk_funnel.llm.feedback --data "$r/data" --model "$m" --governance "$r/labels-strict" \
+    --incoming runs/live/cohort/feedback.json --rounds 3 --batch-size 8 --out runs/live/head
+```
+
+27B 教师和独立复核器均需通过换序稳定、置信度及共识门槛。服务原判只用于追踪分歧。未采纳项自动略过。初筛增量更新和决策头更新是两项独立对照，各自引用原检查点，不能直接拼接两个结果。初筛器只修正已知词的权重。两域 FP、FN 均不增加且至少一项减少时才采纳。决策头按开发集择优，保留未更新的对照。不同时间区间沿用同一追加日志和互不重叠的采集范围，按实际模型版本核对。新检查点要用自己的开发分数、留出预测与策略，不能沿用旧模型的 `policy.json`。服务不会自动改写运行中的权重。

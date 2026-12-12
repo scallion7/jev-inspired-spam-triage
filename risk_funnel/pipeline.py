@@ -12,7 +12,7 @@ from .assets import DATA_SHA, MODEL, REVISION
 from .corpus import LABELS, slice_names
 from .expert import Expert
 from .fast import FastModel
-from .feedback import export_queue, feedback_round
+from .feedback import feedback_round
 from .io import write_csv, write_json
 from .metrics import best_threshold, metrics, paired_delta
 from .routing import Policy, benchmark, budget_name
@@ -50,7 +50,10 @@ def run_experiment(parts, cleaning, pretrained: Path, cfg, out: Path, review_fil
     seed = cfg["seed"]
     base = FastModel.fit(train, seed)
     models, queue, audit, random_audit, feedback = feedback_round(train, pool, base, cfg, review_file)
-    export_queue(queue, out / "review-queue.csv")
+    # Keep one feedback ledger. Only legacy imports can omit an item from the sample.
+    if len(audit) != len(queue):
+        used = {r["id"] for r in audit}
+        feedback["unused_ids"] = [r.id for r, _ in queue if r.id not in used]
     write_csv(out / "feedback.csv", ("id", "v0_score", "prediction", "review_label", "outcome", "slices"), audit)
     write_csv(out / "feedback-random.csv", audit[0].keys(), random_audit)
     print(f"Training on {len(train)} rows, reviewed {feedback['reviewed']} of {len(pool)} feedback rows.", flush=True)

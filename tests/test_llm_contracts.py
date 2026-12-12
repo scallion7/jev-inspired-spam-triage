@@ -1,4 +1,5 @@
 import unittest
+from importlib.util import find_spec
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
@@ -9,7 +10,7 @@ import numpy as np
 from risk_funnel.decision.data import OPTIONS, PERMUTATIONS, STANDARD, VERSION
 from risk_funnel.decision.evaluation import write_jsonl
 from risk_funnel.decision.revision_data import fingerprint
-from risk_funnel.io import write_json
+from risk_funnel.io import read_json, write_json
 from risk_funnel.llm.__main__ import main
 from risk_funnel.llm.data import Dataset, digest, labelled
 from risk_funnel.llm.labels import ballot_directory, ballot_prefix, load_ledger
@@ -235,6 +236,8 @@ class LlmContracts(unittest.TestCase):
                       "--reviewer", str(root/"reviewer")]
             main(common + ["--out", str(root/"mean")])
             main(common + ["--out", str(root/"strict"), "--require-order-agreement"])
+            for mode in ("mean", "strict"):
+                self.assertEqual({p.name for p in (root/mode).iterdir()}, {"ledger.jsonl", "manifest.json"})
             data = Dataset(root)
             default, default_id = load_ledger(root/"mean", data)
             strict, strict_id = load_ledger(root/"strict", data)
@@ -249,6 +252,27 @@ class LlmContracts(unittest.TestCase):
             write_json(folder / "manifest.json", dict(manifest, sha256=fingerprint(file)))
             with self.assertRaisesRegex(ValueError, "order scores"):
                 main(common + ["--out", str(root/"invalid"), "--require-order-agreement"])
+
+    @unittest.skipUnless(find_spec("peft"), "Feedback mining requires the LLM environment")
+    def test_filtered_feedback_skips_inference_and_retraining(self):
+        from risk_funnel.llm import train
+
+        data = SimpleNamespace(id="dataset", rows=lambda split: [dict(id="unused", target=[0, 0])])
+        ledger = {"unused": dict(status="pending", final_label="")}
+        meta = dict(dataset_id=data.id, labels_id="labels", parent_artifact=None, artifact_id="first",
+                    base={"model": "base"}, recipe={"distill_weight": 0.})
+        with TemporaryDirectory() as temp, patch.object(train, "Dataset", return_value=data), \
+                patch.object(train, "load_ledger", return_value=(ledger, "labels")), \
+                patch.object(train, "manifest_for", return_value=meta), patch.object(train, "Runtime") as runtime:
+            out = Path(temp)/"feedback"
+            train.mine(SimpleNamespace(data=None, governance=None, model=None, out=out), {})
+            runtime.assert_not_called()
+            selection = read_json(out/"selection.json")
+            self.assertEqual(selection.pop("selection_id"), digest(selection))
+            self.assertEqual(selection["admitted_pool"], 0)
+            self.assertEqual(selection["selected"], [])
+            self.assertEqual(selection["errors"], {})
+            self.assertEqual((out/"errors.jsonl").read_text(), "")
 
     def test_truncation_keeps_all_criteria_and_semantic_readouts_after_permutation(self):
         codec = Codec(CharacterTokenizer(), 1)

@@ -39,9 +39,20 @@ def verify(directory):
                                families=len({s["family"] for s in assigned})), f"{part} split counts")
 
     pool = {s["id"] for s in assignments if s["split"] == "feedback"}
-    queue = [s["id"] for s in rows("review-queue.csv")]
     reviewed = rows("feedback.csv")
     reviewed_ids = {r["id"] for r in reviewed}
+    if (directory / "review-queue.csv").exists():  # Read older runs without regenerating their queue.
+        queue = [s["id"] for s in rows("review-queue.csv")]
+    else:
+        queue = [r["id"] for r in reviewed] + report["feedback"].get("unused_ids", [])
+    check(len(queue) == report["feedback"]["queued"], "feedback sample size")
+    source = {r["id"]: r["label"] for r in assignments if r["split"] == "feedback"}
+    for row in reviewed:
+        if report["feedback"]["source"] == "uci_label_replay":
+            check(row["review_label"] == source.get(row["id"]), "feedback reference label")
+        actual, predicted = row["review_label"] == "spam", float(row["v0_score"]) >= .5
+        check(row["review_label"] in ("ham", "spam") and row["prediction"] == ("spam" if predicted else "ham")
+              and row["outcome"] == (("TN", "FP"), ("FN", "TP"))[actual][predicted], "feedback decisions")
     check(len(set(queue)) == len(queue) and set(queue) <= pool, "feedback queue membership")
     check(len(reviewed_ids) == len(reviewed) and reviewed_ids <= set(queue), "review membership")
     check(len(reviewed) == report["feedback"]["reviewed"], "feedback count")

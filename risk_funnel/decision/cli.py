@@ -1,6 +1,6 @@
 import json
 import hashlib
-from datetime import datetime, timezone
+from argparse import SUPPRESS
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -20,8 +20,8 @@ def register(commands):
         cmd = subs.add_parser(name)
         cmd.add_argument("--out", type=Path)
         cmd.add_argument("--incoming", type=Path, help="New field cases with text, sender, risk, reason")
-        cmd.add_argument("--adjudications", type=Path, help="Completed training/feedback arbitration CSV")
-        cmd.add_argument("--evaluation-adjudications", type=Path, help="Separate validation/test arbitration CSV")
+        cmd.add_argument("--adjudications", type=Path, help=SUPPRESS)
+        cmd.add_argument("--evaluation-adjudications", type=Path, help=SUPPRESS)
     for name in ("predict", "serve", "loadtest", "compare", "verify", "export"):
         cmd = subs.add_parser(name)
         cmd.add_argument("--run", type=Path, required=True)
@@ -139,7 +139,7 @@ def handle(args):
             or not 0.5 <= cfg["confidence"] <= cfg["high_confidence"] <= 1
             or not 0 < cfg["lr"] <= 1 or cfg["text_tokens"] > 384):
         raise ValueError("Invalid decision experiment settings")
-    out = args.out or Path("runs")/datetime.now(timezone.utc).strftime("decision-%Y%m%dT%H%M%S%fZ")
+    out = args.out or Path("runs") / ("decision-demo" if args.action == "run" else "decision-governance")
     if out.exists():
         raise ValueError(f"Choose a new output path: {out}")
     out.parent.mkdir(parents=True, exist_ok=True)

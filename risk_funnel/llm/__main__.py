@@ -32,10 +32,10 @@ def parser():
     commands = {name: subs.add_parser(name, help=help_text) for name, help_text in (
         ("prepare", "clean public data and create fixed experiment splits"),
         ("vote", "score training and feedback with a real instruct model"),
-        ("govern", "merge teacher and reviewer ballots and optional signed arbitration"),
+        ("govern", "apply automatic consensus filtering to teacher and reviewer ballots"),
         ("preflight", "check real adapter and head gradients on two training messages"),
         ("train", "fit a LoRA adapter and candidate head on one GPU"),
-        ("mine", "select governed high-confidence errors from the feedback pool"),
+        ("mine", "rank feedback disagreements by error type and confidence"),
         ("evaluate", "score all test items and measure semantic flips under reordering"),
         ("validate", "score the trained domains on development data"),
         ("select-round", "select a training round from its saved development metrics"),
@@ -60,10 +60,10 @@ def parser():
     v.add_argument("--layer-group-rows", type=int, help="reuse offloaded Qwen weights across singleton ballots")
     g = commands["govern"]
     g.add_argument("--require-order-agreement", action="store_true",
-                   help="defer consensus if either judge flips or ties under A/B reordering")
+                   help="skip samples if either judge flips or ties under A/B reordering")
     for role in ("teacher", "reviewer"):
         g.add_argument("--" + role, type=Path, required=True)
-    g.add_argument("--adjudications", type=Path, help="filled arbitration.csv from an earlier govern stage")
+    g.add_argument("--adjudications", type=Path, help=argparse.SUPPRESS)
     for name in ("train", "mine"):
         group = commands[name].add_mutually_exclusive_group(required=True)
         group.add_argument("--governance", type=Path, help="governed labels and soft teacher scores")
@@ -96,6 +96,8 @@ def parser():
     commands["predict"].add_argument("--sender", choices=("unknown", "saved", "blocked"), required=True)
     commands["predict"].add_argument("--text", required=True)
     commands["predict"].add_argument("--domain", choices=("sms", "comments"), default="sms")
+    commands["serve"].add_argument("--graph-width", type=int, help="Capture short BF16 requests as a CUDA graph")
+    commands["serve"].add_argument("--graph-solve", action="store_true", help="Use triangular solve in the graph")
     commands["serve"].add_argument("--port", type=int, default=8765)
     return p
 
@@ -158,6 +160,10 @@ def main(argv=None):
             print(json.dumps(runtime.decide(vars(args)), ensure_ascii=False, allow_nan=False))
         else:
             from ..decision.http_service import server
+            if args.graph_solve and not args.graph_width:
+                cli.error("--graph-solve requires --graph-width")
+            if args.graph_width is not None:
+                runtime.enable_graph(dict(text="hello", sender="unknown"), args.graph_width, args.graph_solve)
             with server(runtime, args.port) as httpd:
                 print(f"Listening at http://127.0.0.1:{httpd.server_port}/decide", flush=True)
                 httpd.serve_forever()

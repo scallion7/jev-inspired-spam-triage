@@ -1,0 +1,63 @@
+{
+  "artifact_id": "c7122d655a43b826d1231001d4a844b1b70fd930bf53d6b14365785cc3da9cce",
+  "dataset_id": "28f3f03f84ebab4f8dc4312423201ef7a1561553ecc32ddae9fa92d972c7debe",
+  "decision": {
+    "any_record_flip": 0.008379888268156424,
+    "ece": 0.05895066748216454,
+    "flip": 0.0032588454376163874,
+    "joint_accuracy": 0.9329608938547486,
+    "question_accuracy": 0.9378491620111732,
+    "records": 716,
+    "risk_accuracy": 0.9357541899441341,
+    "risk_ece": 0.07883484398863082,
+    "risk_f1": 0.9300911854103343,
+    "route_accuracy": 0.9399441340782123,
+    "route_ece": 0.03917843114153139,
+    "route_macro_f1": 0.9383626928273888
+  },
+  "fp8_layers": 0,
+  "int4_layers": 0,
+  "precision": "bf16",
+  "predictions_sha256": "53039c14345c98c13170ea30095bbf29d413c4130c81bf39d0a7e95f9378dc69",
+  "risk_confusion": {
+    "accuracy": 0.9357541899441341,
+    "f1": 0.9300911854103343,
+    "fn": 44,
+    "fp": 2,
+    "n": 716,
+    "positives": 350,
+    "precision": 0.9935064935064936,
+    "recall": 0.8742857142857143,
+    "tn": 364,
+    "tp": 306
+  },
+  "same_risk_with_rule": {
+    "any_record_flip": 0.004189944134078212,
+    "ece": 0.0752686492989765,
+    "flip": 0.002793296089385475,
+    "joint_accuracy": 0.9357541899441341,
+    "question_accuracy": 0.9378491620111732,
+    "records": 716,
+    "risk_accuracy": 0.9357541899441341,
+    "risk_ece": 0.07883484398863082,
+    "risk_f1": 0.9300911854103343,
+    "route_accuracy": 0.9399441340782123,
+    "route_ece": 0.0717024546093222,
+    "route_macro_f1": 0.9377362829148628
+  },
+  "split": "video_holdout",
+  "word_with_rule": {
+    "any_record_flip": null,
+    "ece": 0.047204547628309314,
+    "flip": null,
+    "joint_accuracy": 0.888268156424581,
+    "question_accuracy": 0.8910614525139665,
+    "records": 716,
+    "risk_accuracy": 0.888268156424581,
+    "risk_ece": 0.05154644779405366,
+    "risk_f1": 0.8746081504702194,
+    "route_accuracy": 0.8938547486033519,
+    "route_ece": 0.04286264746256509,
+    "route_macro_f1": 0.8913737495046804
+  }
+}

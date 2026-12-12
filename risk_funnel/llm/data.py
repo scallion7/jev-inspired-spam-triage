@@ -41,6 +41,26 @@ def model_record(directory):
     return info
 
 
+def checkpoint_files(directory):
+    files = [directory / "head.safetensors", directory / "training-ids.jsonl"]
+    for folder in ("adapter", "tokenizer", "fast"):
+        files.extend(p for p in (directory / folder).rglob("*") if p.is_file() and p.name != "README.md")
+    return {str(p.relative_to(directory)): fingerprint(p) for p in files}
+
+
+def seal(directory, manifest):
+    manifest = dict(manifest, files=checkpoint_files(directory), policy=VERSION,
+                    prompt=PROMPT_VERSION, options=OPTIONS)
+    write_json(directory / "model.json", {**manifest, "artifact_id": digest(manifest)})
+
+
+def manifest_for(directory):
+    info = model_record(directory)
+    if info["files"] != checkpoint_files(directory):
+        raise ValueError("Model files differ from the saved checkpoint")
+    return info
+
+
 def case(row):
     s = state(row)
     return dict(id=s.id, family=row.family, text=s.text, sender=s.sender,

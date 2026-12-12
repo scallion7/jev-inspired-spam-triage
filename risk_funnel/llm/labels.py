@@ -3,12 +3,11 @@ from contextlib import contextmanager
 import json
 import os
 from time import monotonic
-from types import SimpleNamespace
 
 from ..corpus import LABELS
 from ..decision.data import VERSION
 from ..decision.evaluation import read_jsonl, write_jsonl
-from ..decision.governance import adjudicate, export_pending
+from ..decision.governance import adjudicate
 from ..decision.revision_data import fingerprint
 from ..io import read_json, write_json
 from .data import Dataset, digest, output_directory
@@ -115,7 +114,7 @@ def ballot_prefix(path, rows):
     return count
 
 
-def vote(args, cfg):
+def vote(args, cfg, *, cohort=None):
     import gc
     import torch
     from accelerate.utils import get_max_memory
@@ -123,8 +122,12 @@ def vote(args, cfg):
     from .model import cuda_device, pretrained, resolve
 
     device = cuda_device()
-    data = Dataset(args.data)
-    rows = data.rows("train") + data.rows("feedback")
+    torch.cuda.reset_peak_memory_stats(device)  # Separate the two judges in the same event worker.
+    if cohort is None:
+        data = Dataset(args.data)
+        dataset_id, rows = data.id, data.rows("train") + data.rows("feedback")
+    else:
+        dataset_id, rows = cohort
     spec, config = resolve(cfg[args.role])
     factory = Qwen3_5ForConditionalGeneration if config.model_type == "qwen3_5" else AutoModelForCausalLM
     device_map = "auto" if args.shard else {"": device.index}
@@ -143,7 +146,7 @@ def vote(args, cfg):
             memory[index] = min(memory[index], args.gpu_memory_gib * 2**30)
     tokenizer = AutoTokenizer.from_pretrained(spec["model"], revision=spec["revision"])
     ballots = [Ballot(tokenizer, reverse, cfg["max_tokens"]) for reverse in (False, True)]
-    meta = dict(role=args.role, base=spec, dataset_id=data.id,
+    meta = dict(role=args.role, base=spec, dataset_id=dataset_id,
                 method="AB+BA restricted next-token probability v1", max_tokens=cfg["max_tokens"])
     signature = dict(**meta, batch_size=batch_size, prompt_sha256=digest(
         [(b.prefix, b.suffix, b.choices) for b in ballots]), shard=args.shard, gpu_memory_gib=args.gpu_memory_gib)
@@ -170,7 +173,8 @@ def vote(args, cfg):
         with path.open("a", encoding="utf-8", buffering=1) as stream:
             if offset < native_end:
                 model = pretrained(factory, spec, device_map, max_memory=memory).eval()
-                print(f"{args.role} loaded; placement {dict(Counter(model.hf_device_map.values()))}, "
+                placement = getattr(model, "hf_device_map", None) or {"": str(model.device)}
+                print(f"{args.role} loaded; placement {dict(Counter(placement.values()))}, "
                       f"resuming at {offset}/{len(rows)}", flush=True)
                 collect(stream, offset, native_end, batch_size,
                         lambda batch: [b.spam(model, batch) for b in ballots])
@@ -228,6 +232,18 @@ def read_votes(path, role, data, ids):
     return {key: row["spam"] for key, row in ballots.items()}, meta
 
 
+def consensus(teacher, reviewer, threshold, strict=True):
+    p, q = teacher["spam"], reviewer["spam"]
+    label = int(p >= .5)
+    if label != int(q >= .5):
+        return label, "disagree"
+    if min(max(p, 1-p), max(q, 1-q)) < threshold:
+        return label, "low_confidence"
+    if strict and not (order_stable(teacher) and order_stable(reviewer)):
+        return label, "order_unstable"
+    return label, "consensus"
+
+
 def govern(args, cfg):
     data = Dataset(args.data)
     parts = {s: data.rows(s) for s in ("train", "feedback")}
@@ -237,30 +253,20 @@ def govern(args, cfg):
     reviewer, rmeta = read_ballots(args.reviewer, "reviewer", data, ids, require_orders=strict)
     if tmeta["base"] == rmeta["base"]:
         raise ValueError("Teacher and reviewer must use different checkpoints")
-    ledger, messages = [], {}
+    ledger = []
     for split, rows in parts.items():
         for row in rows:
             key, original = row["id"], row["target"][0]
             p, q = teacher[key]["spam"], reviewer[key]["spam"]
-            label = int(p >= .5)
-            confidence = min(max(p, 1-p), max(q, 1-q))
-            if label != int(q >= .5):
-                flag = "disagree"
-            elif confidence < cfg["confidence"]:
-                flag = "low_confidence"
-            elif strict and not (order_stable(teacher[key]) and order_stable(reviewer[key])):
-                flag = "order_unstable"
-            else:
-                flag = "consensus"
+            label, flag = consensus(teacher[key], reviewer[key], cfg["confidence"], strict)
             accepted = flag == "consensus"
             status = ("confirmed" if label == original else "relabelled") if accepted else "pending"
             ledger.append(dict(id=key, split=split, policy_version=VERSION, original=LABELS[original],
                                teacher_spam=p, reviewer_spam=q, flag=flag, status=status,
                                final_label=LABELS[label] if accepted else "", reviewer="", reason="", rule_note=""))
-            messages[key] = SimpleNamespace(text=row["text"])
     with output_directory(args.out) as out:
-        adjudicate(ledger, args.adjudications, set(parts))
-        export_pending(ledger, messages, out / "arbitration.csv")
+        if args.adjudications is not None:
+            adjudicate(ledger, args.adjudications, set(parts))
         write_jsonl(out / "ledger.jsonl", ledger)
         info = dict(dataset_id=data.id, teacher=tmeta, reviewer=rmeta, confidence=cfg["confidence"],
                     counts={s: dict(Counter(r["status"] for r in ledger if r["split"] == s)) for s in parts},

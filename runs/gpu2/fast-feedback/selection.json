@@ -1,0 +1,87 @@
+{
+  "accepted": false,
+  "active_features": 1283,
+  "admitted": 186,
+  "artifact_id": "c537dd84ecc03fbec61309076e391c8b7384003d00e3b77cf8d26e17dd141384",
+  "development": {
+    "validation": {
+      "after": {
+        "accuracy": 0.9629629629629629,
+        "f1": 0.848,
+        "fn": 4,
+        "fp": 15,
+        "n": 513,
+        "positives": 57,
+        "precision": 0.7794117647058824,
+        "recall": 0.9298245614035088,
+        "tn": 441,
+        "tp": 53
+      },
+      "before": {
+        "accuracy": 0.9532163742690059,
+        "f1": 0.8181818181818182,
+        "fn": 3,
+        "fp": 21,
+        "n": 513,
+        "positives": 57,
+        "precision": 0.72,
+        "recall": 0.9473684210526315,
+        "tn": 435,
+        "tp": 54
+      },
+      "fixed": 6,
+      "regressed": 1
+    },
+    "video_calibration": {
+      "after": {
+        "accuracy": 0.8344370860927153,
+        "f1": 0.7706422018348624,
+        "fn": 43,
+        "fp": 7,
+        "n": 302,
+        "positives": 127,
+        "precision": 0.9230769230769231,
+        "recall": 0.6614173228346457,
+        "tn": 168,
+        "tp": 84
+      },
+      "before": {
+        "accuracy": 0.8543046357615894,
+        "f1": 0.8070175438596491,
+        "fn": 35,
+        "fp": 9,
+        "n": 302,
+        "positives": 127,
+        "precision": 0.9108910891089109,
+        "recall": 0.7244094488188977,
+        "tn": 166,
+        "tp": 92
+      },
+      "fixed": 3,
+      "regressed": 9
+    }
+  },
+  "disagreements": {
+    "archived_label": 5,
+    "fast_replay": 9
+  },
+  "increased": [
+    "validation.fn",
+    "video_calibration.fn"
+  ],
+  "no_known_features": 0,
+  "selected": "../governed-9b-adapted",
+  "selection_id": "419deaf85b99a65519aafe23cd025fbc6b6f9ea0573f34b69b9e08c0a30ee304",
+  "settings": {
+    "cohort_sha256": "cb02396208a18c03e020d641110a76865491b99fc4b1eccefee71dbcdbdc5a02",
+    "dataset_id": "28f3f03f84ebab4f8dc4312423201ef7a1561553ecc32ddae9fa92d972c7debe",
+    "fast_cut": 0.5,
+    "gate": "No domain may increase FP or FN. At least one count must decrease.",
+    "initial": "../governed-9b-adapted",
+    "labels_id": "d067b25636c1c4d8940891f90ad1e3dfdfa7ffb62756a66143f942c11b0858ad",
+    "parent_artifact": "c537dd84ecc03fbec61309076e391c8b7384003d00e3b77cf8d26e17dd141384",
+    "penalty": 0.2,
+    "source": "archived_feedback"
+  },
+  "used": 186
+}

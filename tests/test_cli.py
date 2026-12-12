@@ -27,6 +27,12 @@ def cli(*args):
 
 class CommandRoundTrip(unittest.TestCase):
     def test_blind_review_to_saved_model_and_budgeted_prediction(self):
+        self._round_trip(legacy=True)
+
+    def test_automatic_feedback_never_exports_a_queue(self):
+        self._round_trip(legacy=False)
+
+    def _round_trip(self, legacy):
         # Only external assets are substituted. Training, CSV import, routing and reporting are real.
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -56,19 +62,28 @@ class CommandRoundTrip(unittest.TestCase):
                   patch("risk_funnel.__main__.model_assets", return_value=weights),
                   patch.dict(os.environ, {"HF_HUB_OFFLINE": "1", "MPLCONFIGDIR": str(root / "mpl"),
                                           "XDG_CACHE_HOME": str(root / "cache")})):
-                cli(*common, "review", "--out", queue)
-                with queue.open() as stream:
-                    candidates = list(csv.DictReader(stream))
-                self.assertTrue(all(r["review_label"] == "" for r in candidates))
-                for item in candidates[:3]:
-                    item["review_label"] = "ham" if item["v0_label"] == "spam" else "spam"
-                write_csv(queue, candidates[0].keys(), candidates)
-                cli(*common, "run", "--out", out, "--reviews", queue)
-                report = read_json(out / "report" / "metrics.json")
-                self.assertEqual(report["feedback"]["source"], "review_csv")
-                self.assertEqual(report["feedback"]["reviewed"], 3)
-                self.assertEqual(report["feedback"]["random_reviewed"], 3)
-                self.assertEqual(sum(report["feedback"]["active_outcomes"].get(k, 0) for k in ("FN","FP")), 3)
+                if legacy:
+                    cli(*common, "review", "--out", queue)
+                    with queue.open() as stream:
+                        candidates = list(csv.DictReader(stream))
+                    self.assertTrue(all(r["review_label"] == "" for r in candidates))
+                    for item in candidates[:3]:
+                        item["review_label"] = "ham" if item["v0_label"] == "spam" else "spam"
+                    write_csv(queue, candidates[0].keys(), candidates)
+                    cli(*common, "run", "--out", out, "--reviews", queue)
+                    report = read_json(out / "report" / "metrics.json")
+                    self.assertEqual(report["feedback"]["source"], "review_csv")
+                    self.assertEqual(report["feedback"]["reviewed"], 3)
+                    self.assertEqual(report["feedback"]["random_reviewed"], 3)
+                    self.assertEqual(sum(report["feedback"]["active_outcomes"].get(k, 0) for k in ("FN","FP")), 3)
+                else:
+                    cli(*common, "run", "--out", out)
+                    report = read_json(out / "report" / "metrics.json")
+                    self.assertEqual(report["feedback"]["source"], "uci_label_replay")
+                    self.assertEqual(report["feedback"]["reviewed"], cfg["review_size"])
+                    self.assertEqual(report["feedback"]["random_reviewed"], cfg["review_size"])
+                    self.assertFalse(queue.exists())
+                self.assertFalse((out / "review-queue.csv").exists())
                 self.assertTrue((out / "report" / "cost-quality.svg").is_file())
                 self.assertIn("Verified", cli(*common, "verify", "--run", out))
                 for stat, key in ((report["feedback"]["random_outcomes"], "TP"),

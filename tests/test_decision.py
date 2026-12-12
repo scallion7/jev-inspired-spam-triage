@@ -132,6 +132,7 @@ class DecisionRoundTrip(unittest.TestCase):
                        latency_requests=3,feedback_limit=4,lora_rank=2,text_tokens=16)
             with patch("risk_funnel.decision.experiment.second_corpus",return_value=(ext,{})):
                 parts, ledger, sources = prepare(sms,root,cfg,out)
+            self.assertEqual({p.name for p in out.iterdir()}, {"governance.csv"})
             by_id = {r["id"]:r for r in ledger}
             self.assertTrue(all(isinstance(by_id[r.id]["fold"],int) for r in parts["train"]))
             self.assertTrue(all(by_id[r.id]["fold"] == "full_train" for r in parts["test"]))

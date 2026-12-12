@@ -7,6 +7,9 @@ if [[ $# -ne 1 ]]; then
 fi
 cd "$(dirname "$0")/.."
 run=$1
+# Host-backed training and GPU-resident inference have different placement requirements.
+train_offload=${JEV_OFFLOAD_STUDENT:-0}
+unset JEV_OFFLOAD_STUDENT
 quant_precision=${QUANT_PRECISION:-int4}
 if [[ ${WITH_FP8:-0} == 1 && -z ${QUANT_PRECISION:-} ]]; then quant_precision=fp8; fi
 case "$quant_precision" in
@@ -15,7 +18,7 @@ case "$quant_precision" in
 esac
 mkdir -p "$(dirname "$run")"
 mkdir "$run"
-cp "${LLM_CONFIG:-llm.json}" "$run/config.json"
+ln -sr "${LLM_CONFIG:-llm.json}" "$run/config.json"
 jev() {
     echo "Running $*"
     python -m risk_funnel.llm --config "$run/config.json" "$@"
@@ -46,13 +49,13 @@ jev prepare --out "$data"
 jev vote --role teacher --data "$data" --out "$run/teacher" "${teacher_args[@]}"
 jev vote --role reviewer --data "$data" --out "$run/reviewer" "${judge_args[@]}"
 jev govern --data "$data" --teacher "$run/teacher" --reviewer "$run/reviewer" --out "$ledger" "${govern_args[@]}"
-jev train --data "$data" --governance "$ledger" --out "$run/round-1" "${train_args[@]}"
+JEV_OFFLOAD_STUDENT="$train_offload" jev train --data "$data" --governance "$ledger" --out "$run/round-1" "${train_args[@]}"
 jev mine --data "$data" --governance "$ledger" --model "$run/round-1" --out "$run/feedback"
 selected=$(python -c 'import json, sys; print(len(json.load(open(sys.argv[1]))["selected"]))' "$run/feedback/selection.json")
 rounds=(round-1)
 selection_args=(--first "$run/round-1")
 if (( selected > 0 )); then
-    jev train --data "$data" --governance "$ledger" --feedback "$run/feedback" \
+    JEV_OFFLOAD_STUDENT="$train_offload" jev train --data "$data" --governance "$ledger" --feedback "$run/feedback" \
         --out "$run/round-2" "${train_args[@]}"
     rounds+=(round-2)
     selection_args+=(--retrained "$run/round-2")
@@ -84,5 +87,8 @@ if [[ $quant_precision != none ]]; then
         --out "$run/$quant_precision-funnel" "${price_args[@]}"
     jev compare-funnels --left "$run/bf16-funnel" --right "$run/$quant_precision-funnel" \
         --out "$run/precision-delta-funnel"
+fi
+if [[ ${EXTENDED_STUDY:-0} == 1 ]]; then
+    bash scripts/run-study.sh "$run"
 fi
 echo "Reports: $run    Inference artifact: $run/$candidate"
