@@ -6,7 +6,7 @@
     "governed-2b-adapted": {
       "artifact_id": "c7122d655a43b826d1231001d4a844b1b70fd930bf53d6b14365785cc3da9cce",
       "batch_predictions_sha256": "5f2477e214526942d907455643a72e58aedda28a9d2cd65d43dbaf239bcda329",
-      "changed_ids": [],
+      "changed_decisions": {},
       "cuda": "12.8",
       "dataset_id": "28f3f03f84ebab4f8dc4312423201ef7a1561553ecc32ddae9fa92d972c7debe",
       "device": "NVIDIA GeForce RTX 3090",
@@ -1069,7 +1069,7 @@
     "governed-4b-adapted": {
       "artifact_id": "727895895387b77616fa3bfb0b47ce6cb651f1f65ef7ad20ab8582e4db727e1a",
       "batch_predictions_sha256": "84fcb5caf30e120e536f31d367e444d33aa319162534ae95c6df51704fef31d6",
-      "changed_ids": [],
+      "changed_decisions": {},
       "cuda": "12.8",
       "dataset_id": "28f3f03f84ebab4f8dc4312423201ef7a1561553ecc32ddae9fa92d972c7debe",
       "device": "NVIDIA GeForce RTX 3090",
@@ -2132,12 +2132,19 @@
     "governed-9b-adapted": {
       "artifact_id": "c537dd84ecc03fbec61309076e391c8b7384003d00e3b77cf8d26e17dd141384",
       "batch_predictions_sha256": "f2768961f7feebdcd96ddd649731ad2f1fddc33ea4831466bfdeee673cb95f6d",
-      "changed_ids": [
-        "a457e4c9df43cf1d6dbb",
-        "aa542d1c7837df0806ef"
-      ],
+      "changed_decisions": {
+        "a457e4c9df43cf1d6dbb": [
+          1,
+          1
+        ],
+        "aa542d1c7837df0806ef": [
+          1,
+          0
+        ]
+      },
       "cuda": "12.8",
       "dataset_id": "28f3f03f84ebab4f8dc4312423201ef7a1561553ecc32ddae9fa92d972c7debe",
+      "decision_source": "Recomputed BF16 decisions for previously recorded differing IDs, width 192, short_delta, layerwise GPU replay. Original HTTP timings unchanged.",
       "device": "NVIDIA GeForce RTX 3090",
       "elapsed_ms": [
         81.47175796329975,
@@ -3202,7 +3209,7 @@
     {
       "artifact_id": "827f98fdb96077ed28743ead45b401e62cbd11bae0dbf15e88869a91da979628",
       "batch_predictions_sha256": "43ba4c307774e7b362567438642eb5f6552279154ffaabc504a4770aac1d520a",
-      "changed_ids": [],
+      "changed_decisions": {},
       "elapsed_ms": [
         134.805659763515,
         134.00992611423135,
@@ -3315,7 +3322,7 @@
     {
       "artifact_id": "614e43432961b18c6c9e6eba1fb3defe3d9a1d6e3a826dbedd329ac669d82b24",
       "batch_predictions_sha256": "769fee02080ec8bc16ce5252aaf9ebb84c38c5b38c995ebdb057287cee5f82f2",
-      "changed_ids": [],
+      "changed_decisions": {},
       "elapsed_ms": [
         193.65922920405865,
         186.5999479778111,
@@ -3428,7 +3435,7 @@
     {
       "artifact_id": "6e50d25e602b5f7043638404c09126113cbb10dd4a4a72371de11ed436533e48",
       "batch_predictions_sha256": "dc8225000a4ce0ebd4fb18f019db1d40ef84cd653ff213cb059f2cd490618e9e",
-      "changed_ids": [],
+      "changed_decisions": {},
       "elapsed_ms": [
         187.44715582579374,
         189.35188371688128,
@@ -3541,7 +3548,7 @@
     {
       "artifact_id": "c537dd84ecc03fbec61309076e391c8b7384003d00e3b77cf8d26e17dd141384",
       "batch_predictions_sha256": "f2768961f7feebdcd96ddd649731ad2f1fddc33ea4831466bfdeee673cb95f6d",
-      "changed_ids": [],
+      "changed_decisions": {},
       "elapsed_ms": [
         191.60679820924997,
         192.14524421840906,
@@ -3654,7 +3661,7 @@
     {
       "artifact_id": "c537dd84ecc03fbec61309076e391c8b7384003d00e3b77cf8d26e17dd141384",
       "batch_predictions_sha256": "784afb16b851ed9d17eba7b9abb92613bd00a5ed0bfb6868bc3af6d96af183a6",
-      "changed_ids": [],
+      "changed_decisions": {},
       "elapsed_ms": [
         215.58889420703053,
         201.23596210032701,

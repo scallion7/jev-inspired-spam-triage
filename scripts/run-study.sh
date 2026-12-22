@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 run=${1:?Usage: bash scripts/run-study.sh RUN_DIRECTORY}
-unset JEV_OFFLOAD_STUDENT  # Quantization and graph replay require resident weights.
+unset JEV_OFFLOAD_STUDENT JEV_LAYERWISE_INFERENCE  # CUDA graph benchmarks require resident weights.
 data="$run/data"
 first=round-1
 ledger=governance
@@ -59,13 +59,13 @@ prices=(--cny-per-hour "${CNY_PER_HOUR:-4}" --fp-cny "${FP_CNY:-0.01}" --fn-cny 
         --min-recall "${MIN_RECALL:-0.95}" --min-precision "${MIN_PRECISION:-0.8}"
         --max-budget "${MAX_BUDGET:-0.20}" --max-fpr "${MAX_FPR:-0.03}" --max-gib "${MAX_GIB:-24}")
 python -m risk_funnel.llm.cost --data "$data" --model "$model" --config "$cfg" \
-    --precision "${precision[@]}" --out "$policy" "${prices[@]}"
+    --precision "${precision[@]}" --out "$policy" --with-recall "${prices[@]}"
 head="$run/feedback-loop/$(read_record "$run/feedback-loop/study.json" selected)"
 if [[ ! "$head" -ef "$model" ]]; then
     python -m scripts.development_scores --data "$data" --model "$head" --batch "$validation_batch" \
         --precision "${precision[@]}"
     python -m risk_funnel.llm.cost --data "$data" --model "$head" --config "$cfg" --infer-routed \
-        --precision "${precision[@]}" --out "$run/feedback-loop/policy.json" "${prices[@]}"
+        --precision "${precision[@]}" --out "$run/feedback-loop/policy.json" --with-recall "${prices[@]}"
 fi
 graph=()
 if python -c 'import json,sys; p=json.load(open(sys.argv[1]))["selected"]; sys.exit(not (p["budget"] and p["precision"]=="bf16"))' "$policy"; then
@@ -74,5 +74,19 @@ fi
 test_size=$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["splits"]["test"]["count"])' "$data/manifest.json")
 python -m scripts.benchmark_cascade --data "$data" --model "$model" --policy "$policy" \
     "${graph[@]}" --samples "$test_size" --clients 1 8 32 --out "$dest/cascade-http.json"
+recall_benchmark() {
+    python -m scripts.benchmark_cascade --data "$data" --model "$1" --policy "$2" --recall-priority \
+        --samples "$test_size" --clients 1 2 8 --compare-batching 8 150 --out "$dest/cascade-http.json"
+}
+recall_benchmark "$model" "$policy"
+if [[ ! "$head" -ef "$model" ]]; then
+    recall_benchmark "$head" "$run/feedback-loop/policy.json"
+fi
 python -m scripts.verify_study --run "$run"
-echo "Held-out SMS constraints $(read_record "$policy" acceptance). This is a local replay only."
+python - "$policy" <<'PY'
+import json
+import sys
+with open(sys.argv[1]) as source:
+    result = json.load(source)
+print("Local SMS replay, cost priority", result["acceptance"], "recall priority", result["recall_priority"]["acceptance"])
+PY

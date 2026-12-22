@@ -26,6 +26,33 @@ class CharacterTokenizer:
 
 
 class LlmContracts(unittest.TestCase):
+    def test_stream_layer_replays_parameters_and_buffers_without_replacing_them(self):
+        import torch
+        from risk_funnel.llm.offload import _StreamLayer
+
+        class Block(torch.nn.Module):
+            def __init__(self):
+                super().__init__()
+                self.projection = torch.nn.Linear(4, 2)
+                self.register_buffer("offset", torch.arange(2))
+
+            def forward(self, hidden, *, scale):
+                return self.projection(hidden) * scale + self.offset
+
+        layer = Block().eval()
+        wrapper = _StreamLayer(layer)
+        x = torch.ones(3, 4)
+        before = layer.projection.weight
+        with torch.inference_mode():
+            expected = layer(x, scale=2)
+            torch.testing.assert_close(wrapper(x, scale=2), expected)
+            if torch.cuda.is_available():
+                wrapper.pin()
+                self.assertTrue(layer.offset.is_pinned())
+                torch.testing.assert_close(wrapper(x.cuda(), scale=2).cpu(), expected)
+        self.assertIs(layer.projection.weight, before)
+        self.assertEqual(layer.projection.weight.device.type, "cpu")
+
     def test_admission_hard_label_and_soft_teacher_are_independent(self):
         rows = [dict(id=k, sender="unknown", target=[0, 0]) for k in ("changed", "pending")]
         ledger = {"changed": dict(final_label="spam", status="relabelled", teacher_spam=.86),

@@ -3,7 +3,7 @@ from itertools import combinations
 
 from risk_funnel.decision.evaluation import read_jsonl
 from risk_funnel.io import read_json, write_json
-from risk_funnel.llm.data import Dataset, labelled, output_directory
+from risk_funnel.llm.data import Dataset, digest, labelled, manifest_for, output_directory
 from risk_funnel.llm.labels import load_ledger
 from risk_funnel.llm.validation import development_score
 
@@ -135,7 +135,6 @@ def verify_study(run):
     import numpy as np
     from risk_funnel.decision.revision_data import fingerprint
     from risk_funnel.llm.evaluate import canonical
-    from risk_funnel.llm.model import manifest_for
     from risk_funnel.llm.validation import choose_budget, quality
 
     check_inputs(run)
@@ -209,18 +208,46 @@ def verify_study(run):
     return results
 
 
-def package_models(run, destination):
+def extended_models(run):
+    import re
+
+    history = read_json(run / "feedback-loop/study.json")
+    initial = history["settings"]["initial"]
+    base = manifest_for(run / SOFT)
+    if (history.pop("study_id") != digest(history) or initial != "../" + SOFT
+            or history["settings"]["update"] != "head"
+            or history["models"][initial]["artifact_id"] != base["artifact_id"]):
+        raise ValueError("Expected a complete shared-backbone feedback study")
+    names = [f"governed-{size}-adapted" for size in ("2b", "4b")]
+    for name, entry in sorted(history["models"].items()):
+        if name == initial:
+            continue
+        if not re.fullmatch(r"candidate-[0-9a-f]{16}", name):
+            raise ValueError("Invalid feedback path")
+        folder = run / "feedback-loop" / name
+        if manifest_for(folder)["artifact_id"] != entry["artifact_id"]:
+            raise ValueError("Wrong feedback checkpoint")
+        for component in ("adapter", "fast", "tokenizer"):
+            if (folder / component).resolve(strict=True) != (run / SOFT / component).resolve(strict=True):
+                raise ValueError("Unexpected shared component")
+        names.append("feedback-loop/" + name)
+    return names
+
+
+def package_models(run, destination, *, extended=False):
     """Package the additional checkpoints declared by tracked model manifests."""
     import gzip
     import os
     import tarfile
     from pathlib import Path
     from tempfile import NamedTemporaryFile
-    from risk_funnel.llm.model import manifest_for
 
-    selected = read_json(run / "ablation-selection/selection.json")["selected"]
-    names = [SOFT, SOFT + "-retrained", ORIGINAL, GOVERNED]
-    names.extend(model_name(arm, seed) for seed in SEEDS[1:] for arm in (PUBLIC, selected))
+    if extended:
+        names = extended_models(run)
+    else:
+        selected = read_json(run / "ablation-selection/selection.json")["selected"]
+        names = [SOFT, SOFT + "-retrained", ORIGINAL, GOVERNED]
+        names.extend(model_name(arm, seed) for seed in SEEDS[1:] for arm in (PUBLIC, selected))
     stored = {}
     with NamedTemporaryFile(dir=destination.parent, delete=False) as staging:
         temp = Path(staging.name)
@@ -229,7 +256,16 @@ def package_models(run, destination):
             with tarfile.open(fileobj=gz, mode="w|") as archive:
                 for name in names:
                     folder = run / name
-                    for path, sha in sorted(manifest_for(folder)["files"].items()):
+                    files = manifest_for(folder)["files"]
+                    if name.startswith("feedback-loop/"):
+                        # Reuse the existing governance release. Never archive an arbitrary link target.
+                        for component in ("adapter", "fast", "tokenizer"):
+                            member = tarfile.TarInfo(f"runs/gpu2/{name}/{component}")
+                            member.type = tarfile.SYMTYPE
+                            member.linkname = f"../../{SOFT}/{component}"
+                            archive.addfile(member)
+                        files = {k: files[k] for k in ("head.safetensors", "training-ids.jsonl")}
+                    for path, sha in sorted(files.items()):
                         member = tarfile.TarInfo(f"runs/gpu2/{name}/{path}")
                         member.mode = 0o644
                         if sha in stored:
@@ -255,11 +291,14 @@ if __name__ == "__main__":
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--verify", action="store_true", help="verify all completed ablations and replications")
     mode.add_argument("--archive", type=Path, help="package manifest-verified checkpoint files into a new tar.gz")
+    mode.add_argument("--archive-extended", type=Path, help="package matched students and shared feedback heads")
     args = parser.parse_args()
     if args.verify:
         print(json.dumps(verify_study(args.run), indent=2))
     elif args.archive:
         package_models(args.run, args.archive)
+    elif args.archive_extended:
+        package_models(args.run, args.archive_extended, extended=True)
     else:
         check_inputs(args.run)
         print(json.dumps({s: transitions(args.run, PUBLIC, SOFT, s) for s in ("test", "video_holdout")}, indent=2))

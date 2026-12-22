@@ -85,7 +85,7 @@ def select(events, data, meta, start, stop, fraction, extra_reserved=()):
     return selected, dict(counts)
 
 
-def analyse(rows, data, meta, directory, threshold, judges, *, generate=False, cfg=None):
+def analyse(rows, data, meta, directory, threshold, judges, *, generate=False, cfg=None, judge_memory_gib=None):
     cohort = digest([data.id, meta["artifact_id"], rows])
     by_id = {r["id"]: r for r in rows}
     if len(by_id) != len(rows):
@@ -96,7 +96,8 @@ def analyse(rows, data, meta, directory, threshold, judges, *, generate=False, c
             path = directory / role
             if generate and not path.exists():
                 teacher = role == "teacher"
-                args = SimpleNamespace(out=path, role=role, shard=teacher, gpu_memory_gib=21 if teacher else None,
+                budget = judge_memory_gib if judge_memory_gib is not None else (21 if teacher else None)
+                args = SimpleNamespace(out=path, role=role, shard=budget is not None, gpu_memory_gib=budget,
                                        layer_group_rows=None, resume=True)
                 vote(args, cfg, cohort=(cohort, rows))
             ballots[role], manifest = read_ballots(path, role, SimpleNamespace(id=cohort), set(by_id),
@@ -154,8 +155,12 @@ def main():
     parser.add_argument("--start", type=instant, required=True)
     parser.add_argument("--stop", type=instant, required=True, help="Exclusive cutoff, later messages remain unseen")
     parser.add_argument("--fast-fraction", type=float, default=.1)
+    parser.add_argument("--judge-memory-gib", type=int,
+                        help="GPU placement budget for each sequential judge, with CPU backing")
     parser.add_argument("--config", type=Path, default=Path("llm.json"))
     args = parser.parse_args()
+    if args.judge_memory_gib is not None and args.judge_memory_gib < 1:
+        parser.error("The judge placement budget must be positive")
     if args.stop > datetime.now(timezone.utc):
         parser.error("Only closed time intervals can be ingested")
     data, meta, cfg = Dataset(args.data), model_record(args.model), config(args.config)
@@ -163,7 +168,8 @@ def main():
     rows, filters = select(read_jsonl(args.events), data, meta, args.start, args.stop, args.fast_fraction, reserve)
     args.out.mkdir(parents=True, exist_ok=True)
     judges = {role: cfg[role] for role in ("teacher", "reviewer")}
-    audit, admitted = analyse(rows, data, meta, args.out, cfg["confidence"], judges, generate=True, cfg=cfg)
+    audit, admitted = analyse(rows, data, meta, args.out, cfg["confidence"], judges, generate=True, cfg=cfg,
+                              judge_memory_gib=args.judge_memory_gib)
     result = dict(dataset_id=data.id, artifact_id=meta["artifact_id"], start=args.start.isoformat(),
                   stop=args.stop.isoformat(), fast_fraction=args.fast_fraction, filters=filters, judges=judges,
                   external_reserve=signature, cache=os.path.relpath(args.cache, args.out),

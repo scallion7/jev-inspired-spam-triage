@@ -11,7 +11,9 @@ from risk_funnel.decision.data import VERSION
 from risk_funnel.decision.evaluation import read_jsonl, write_jsonl
 from risk_funnel.decision.revision_data import fingerprint
 from risk_funnel.io import read_json, write_json
-from risk_funnel.llm.feedback import ARMS, Replay, digest, disjoint, run, sample, shards, transitions
+from risk_funnel.llm.feedback import (ARMS, Replay, decode_decisions, digest, disjoint,
+                                      encode_decisions, restore_decisions, run, sample, shards, transitions)
+from scripts.verify_study import check_decisions, direct_decisions
 
 
 def case(key, family=None):
@@ -19,6 +21,39 @@ def case(key, family=None):
 
 
 class FeedbackTests(unittest.TestCase):
+    def test_resume_requires_matching_aggregates_before_adding_decisions(self):
+        record = dict(metrics={"test": 1}, changes={})
+        study = dict(rounds=[], models={"base": record})
+        engine = Mock(initial="base")
+        engine.evaluate.return_value = dict(record, metrics={"test": 2}, decisions={"test": "2"})
+        with self.assertRaisesRegex(ValueError, "different feedback decisions"):
+            restore_decisions(engine, study)
+        self.assertNotIn("decisions", record)
+        engine.evaluate.return_value = dict(record, decisions={"test": "0"})
+        self.assertTrue(restore_decisions(engine, study))
+        self.assertEqual(record["decisions"], {"test": "0"})
+        self.assertFalse(restore_decisions(engine, study))
+
+    def test_decision_replay_detects_invalid_and_changed_predictions(self):
+        p = decode_decisions("012345", 6)
+        self.assertEqual(encode_decisions(p), "012345")
+        for bad in ("01234", "012346", "0123x5", None):
+            with self.assertRaises(ValueError):
+                decode_decisions(bad, 6)
+        rows = [case("a"), case("b")]
+        engine = Mock()
+        engine.predict.return_value = p[:2]
+        record = Replay.evaluate(engine, "base", {"test": rows})
+        check_decisions({"base": record}, {"base": None}, {"test": rows})
+        record["decisions"]["test"] = "00"
+        with self.assertRaises(ValueError):
+            check_decisions({"base": record}, {"base": None}, {"test": rows})
+        direct = dict(changed_decisions={"b": [1, 0]}, joint_accuracy=.5, risk_accuracy=.5)
+        direct_decisions(direct, rows, p[:2])
+        for change in ({}, {"c": [1, 0]}, {"b": [0, 1]}, {"a": [1, 3]}):
+            with self.assertRaises(ValueError):
+                direct_decisions(dict(direct, changed_decisions=change), rows, p[:2])
+
     def test_controls_keep_one_example_per_family_and_never_reuse_a_shard(self):
         rows = [case("high"), case("similar", "high"), case("border"), case("route")]
         p = np.array([[.01, .99, .5, .3, .2], [.1, .9, .5, .3, .2],

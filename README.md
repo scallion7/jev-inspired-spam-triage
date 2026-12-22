@@ -2,7 +2,7 @@
 
 Qwen3.5-9B 在一次前向计算中判断消息是否为垃圾，并从放行、复核和隔离中选择处置动作。模型读取消息正文、发送者关系和五个候选项的判定规范，为两道题分别输出概率。实验使用公开英文短信和 YouTube 留言，发送者关系由程序模拟，处置参考答案由风险标签与固定规则推导。
 
-这里的异常识别指有监督的垃圾消息识别。项目包含离线全流程、按请求限制大模型调用的本地 HTTP 服务，以及按时间段自动筛选反馈和验证更新的入口。全程无需人工仲裁。[与 QQ 音乐 JEV 流程的对照、预算验证和 HTTP 实测](reports/reviewer-audit/REPORT.md#pipeline-audit)
+这里的异常识别指有监督的垃圾消息识别。项目包含离线全流程、按请求限制大模型调用的本地 HTTP 服务，以及按时间段自动筛选反馈和验证更新的入口。全程无需人工仲裁。[全流程实验、预算验证和 HTTP 实测](reports/reviewer-audit/REPORT.md#pipeline-audit)
 
 ## 从标签治理到错例回训
 
@@ -37,9 +37,11 @@ flowchart TD
 | [直接双题 HTTP 回放](reports/reviewer-audit/REPORT.md#direct-graph) | 在 1,032 条短信上，2B、4B、9B 的单客户端 P50 分别为 **19.94、45.81、83.32 ms**。4B 的两题全对率最高，为 96.32%。 |
 | [三轮自动反馈](reports/reviewer-audit/REPORT.md#feedback-loop) | 186 条获采纳的反馈按模板拆成三批。比较错例、随机、不确定性和高置信错例。退化的更新自动回退。 |
 | [异常识别与跨域适配](reports/reviewer-audit/REPORT.md#drift) | 9B BF16 短信平均精确率 AP 为 97.24%。加入 256 条 ExAIS 训练样本后，初筛器在隔离的 1,886 条短信上 F1 从 59.73% 提升至 74.14%。 |
-| [预算与服务回放](reports/reviewer-audit/REPORT.md#online-cost) | 用示例价格和约束联合选择精度、阈值及预算。留出短信实际复判 81/1,032 条，F1 为 92.42%，召回率 94.12%，**未达到示例验收线 95%**。 |
+| [预算与服务回放](reports/reviewer-audit/REPORT.md#recall-priority) | 召回优先策略将 1,032 条短信中的 14 条交给 9B INT4，改对 8 条。召回率从 94.12% 提至 **97.06%**，F1 为 **93.29%**。漏报从 8 条减至 4 条，误报从 13 条增至 15 条。 |
 
-[运行指南](docs/llm-server.md#study)给出从头运行、复用已有产物、HTTP 压测和自动回流命令。这里的计时来自本机回环接口，成本由假设单价推算。没有接入真实业务流量或自动发布候选模型。
+新策略同时更换了初筛训练数据、分流区间和复判精度。两组 9B 决策头均达到示例约束。历史留出集已多次用于实验，结果仅说明这批样本上的表现。
+
+[运行指南](docs/llm-server.md#study)提供从头运行、恢复权重、HTTP 压测和自动回流命令。计时来自本机回环接口，成本由假设单价推算。项目没有接入真实业务流量或自动发布候选模型。
 
 ## 9B 的识别效果
 
@@ -72,7 +74,7 @@ CUDA_VISIBLE_DEVICES="$(nvidia-smi -i 2 --query-gpu=uuid --format=csv,noheader)"
     bash scripts/run-llm.sh runs/qwen9b
 ```
 
-GitHub Releases 提供已训练的适配器、决策头及恢复所需文件，加载时使用清单指定的 Qwen 基座版本。[公开标签模型](https://github.com/scallion7/jev-inspired-spam-triage/releases/tag/qwen-public-label-controls) · [治理消融与三种子复验模型](https://github.com/scallion7/jev-inspired-spam-triage/releases/tag/qwen-governance-ablation)
+GitHub Releases 提供已训练的适配器、决策头及恢复所需文件，加载时使用清单指定的 Qwen 基座版本。[公开标签模型](https://github.com/scallion7/jev-inspired-spam-triage/releases/tag/qwen-public-label-controls) · [治理消融与三种子复验模型](https://github.com/scallion7/jev-inspired-spam-triage/releases/tag/qwen-governance-ablation) · [同批 2B、4B 与六组 9B 反馈模型](https://github.com/scallion7/jev-inspired-spam-triage/releases/tag/qwen-extended-study)
 
 数据来源包括 Almeida 与 Hidalgo 的 SMS Spam Collection，以及 UCI YouTube Spam Collection。项目对公开语料做了规范化、去重与重新切分。[UCI 短信与许可](https://archive.ics.uci.edu/dataset/228/sms%2Bspam%2Bcollection) · [UCI 留言与许可](https://archive.ics.uci.edu/dataset/380/youtube%2Bspam%2Bcollection)
 

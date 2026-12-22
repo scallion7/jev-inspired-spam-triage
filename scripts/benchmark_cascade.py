@@ -13,7 +13,7 @@ import numpy as np
 
 from risk_funnel.corpus import LABELS, normalize
 from risk_funnel.decision.data import ROUTES, VERSION, route_label
-from risk_funnel.io import write_json
+from risk_funnel.io import read_json, write_json
 from risk_funnel.llm.serving import Cascade, arguments, load, server
 from risk_funnel.llm.traffic import routed_mask
 from risk_funnel.metrics import metrics
@@ -63,7 +63,7 @@ def measure(rows, clients, **kwargs):
     # The admission lock defines stream order, not the client submission order.
     results.sort()
     scores = fast.scores([normalize(rows[i]["text"]) for _, i, _, _ in results])
-    mask = routed_mask(scores, policy.budget, policy.fast_cut, stats["radius"]["sms"], policy.window)
+    mask = routed_mask(scores, policy.budget, policy.center, stats["radius"]["sms"], policy.window)
     paths = Counter(body["path"] for _, _, body, _ in results)
     if (stats["paths"] != paths or stats["received"] != len(rows) or stats["reserved"] != mask.sum()
             or not paths["expert"] <= stats["expert_rows"] <= stats["reserved"]):
@@ -92,11 +92,22 @@ def measure(rows, clients, **kwargs):
                 by_path={p: latency([r[-1] for r in trace if r[1] == p]) for p in paths})
 
 
+def compare_batching(rows, clients, settings, batch_size, wait_ms):
+    limits = replace(settings["limits"], batch_size=batch_size, wait_ms=wait_ms)
+    result = measure(rows, clients, **dict(settings, limits=limits))
+    print("batch comparison", clients, result["latency"], result["metrics"]["paths"], flush=True)
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     arguments(parser)
     parser.add_argument("--clients", nargs="+", type=int, default=[1, 8])
     parser.add_argument("--samples", type=int, default=200)
+    parser.add_argument("--compare-batching", nargs=2, type=int, metavar=("BATCH", "WAIT_MS"),
+                        help="Also replay the largest client group with these batch settings")
+    parser.add_argument("--compare-pinned", action="store_true",
+                        help="Repeat peak concurrency with pinned layer transfers and original batch settings")
     parser.add_argument("--compare-solve", action="store_true",
                         help="Also test triangular solve with singletons and no batch wait")
     parser.add_argument("--compare-eager", action="store_true",
@@ -109,6 +120,8 @@ def main():
     if args.compare_solve and (not args.compare_eager or args.graph_solve or args.graph_width is None):
         parser.error("Solve comparison requires --compare-eager and --graph-width, without --graph-solve")
     data, meta, kwargs = load(args)
+    if args.compare_pinned and (not kwargs["runtime"] or not kwargs["runtime"].layerwise or kwargs["runtime"].pinned):
+        parser.error("--compare-pinned requires a layerwise expert with ordinary host memory")
     rows = data.rows("test")[:args.samples]
     if len(rows) != args.samples:
         parser.error("Sample count exceeds the SMS holdout")
@@ -120,7 +133,8 @@ def main():
         runtime.scores(warm, args.batch_size)
         env.update(device=torch.cuda.get_device_name(runtime.device), torch=str(torch.__version__),
                    cuda=torch.version.cuda, warmup_validation_rows=[1, len(warm)],
-                   int4_layers=runtime.int4_layers, fp8_layers=runtime.fp8_layers)
+                   int4_layers=runtime.int4_layers, fp8_layers=runtime.fp8_layers,
+                   layerwise=runtime.layerwise, pinned=runtime.pinned)
     graph = runtime.graph if runtime else None
     env.update(graph_width=args.graph_width, graph_solve=args.graph_solve)
     comparison = None
@@ -155,6 +169,9 @@ def main():
         return records
 
     results = sweep(graph, kwargs)
+    batching = None
+    if args.compare_batching:
+        batching = compare_batching(rows, max(args.clients), kwargs, *args.compare_batching)
     if args.compare_eager:
         comparison = dict(eager=eager)
     solve = None
@@ -163,10 +180,26 @@ def main():
         runtime.enable_graph(dict(sender="unknown", text="hello"), args.graph_width, solve=True)
         solve = sweep(runtime.graph, dict(kwargs, limits=replace(kwargs["limits"], batch_size=1, wait_ms=0.)))
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    write_json(args.out, dict(dataset_id=data.id, artifact_id=meta["artifact_id"], environment=env,
-               protocol="loopback HTTP, new connection per SMS, counters reset for each client count",
-               test_prefix=len(rows), trace_columns_in_admission_order=["test_index", "path", "spam", "elapsed_ms"],
-               results=results, serial_comparison=comparison, solve_singleton=solve))
+    report = dict(dataset_id=data.id, artifact_id=meta["artifact_id"], environment=env,
+                  protocol="loopback HTTP, new connection per SMS, counters reset for each client count",
+                  test_prefix=len(rows), trace_columns_in_admission_order=["test_index", "path", "spam", "elapsed_ms"],
+                  results=results, serial_comparison=comparison, solve_singleton=solve)
+    if batching:
+        report["batch_comparison"] = batching
+    if args.compare_pinned:
+        runtime.pin_layers()
+        report["pinned_comparison"] = measure(rows, max(args.clients), **kwargs)
+    if args.recall_priority:
+        collection = read_json(args.out) if args.out.exists() else {"dataset_id": data.id}
+        if collection["dataset_id"] != data.id:
+            raise ValueError("Different HTTP datasets")
+        collection.setdefault("recall_priority", {})[meta["artifact_id"]] = report
+        report = collection
+    elif args.out.exists():
+        previous = read_json(args.out)
+        if previous.get("dataset_id") == data.id and previous.get("recall_priority"):
+            report["recall_priority"] = previous["recall_priority"]
+    write_json(args.out, report)
 
 
 if __name__ == "__main__":

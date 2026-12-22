@@ -1,0 +1,89 @@
+{
+  "artifact_id": "080a4f2f3ccb0d4569c60826837a45d04002d6bae2aecf44c665e32166836319",
+  "base": {
+    "model": "Qwen/Qwen3.5-9B",
+    "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a"
+  },
+  "dataset_id": "28f3f03f84ebab4f8dc4312423201ef7a1561553ecc32ddae9fa92d972c7debe",
+  "fast_artifact": "c537dd84ecc03fbec61309076e391c8b7384003d00e3b77cf8d26e17dd141384",
+  "files": {
+    "adapter/adapter_config.json": "c8351bb6701021b354503fc14677e3fbc6cc676418d3f56dfcb794bb61b3bdf0",
+    "adapter/adapter_model.safetensors": "397250e9f06c7aad035dec022b332878b196d363d9226f88a62c827a924147ab",
+    "fast/vocabulary.json": "ab6f01245156523d0440cd2a48976bfaac7cf17e9ac958df4715b6b59c0b6026",
+    "fast/weights.npz": "045fc4985ef674a4c03a7a622511a5f1861f0fff772c7646b28ae7b0da26a131",
+    "head.safetensors": "557442737d29d07a5ec9511d4a7becdcd5f7d45e2c4957cdfbb3d0ab0dc4a306",
+    "tokenizer/chat_template.jinja": "a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715",
+    "tokenizer/tokenizer.json": "87a7830d63fcf43bf241c3c5242e96e62dd3fdc29224ca26fed8ea333db72de4",
+    "tokenizer/tokenizer_config.json": "5c5d35fa571bff9b1687a906a1f96756f44b8aae45381b5be94a2d66f6836546",
+    "training-ids.jsonl": "13c550b3d7685829b4353f8c498c7f33c71f0f16ebc426d9f7a06e486450522a"
+  },
+  "labels_id": "d067b25636c1c4d8940891f90ad1e3dfdfa7ffb62756a66143f942c11b0858ad",
+  "max_tokens": 384,
+  "options": [
+    [
+      "ham",
+      "personal or expected correspondence"
+    ],
+    [
+      "spam",
+      "unsolicited promotion or deceptive solicitation"
+    ],
+    [
+      "deliver",
+      "ordinary message and sender is not blocked"
+    ],
+    [
+      "review",
+      "spam from a saved contact"
+    ],
+    [
+      "quarantine",
+      "blocked sender or spam from an unknown sender"
+    ]
+  ],
+  "parameters": 7946781184,
+  "parent_artifact": "c537dd84ecc03fbec61309076e391c8b7384003d00e3b77cf8d26e17dd141384",
+  "policy": "sms-routing-v1",
+  "prompt": "jev-sms-en-v1",
+  "recipe": {
+    "adapt_comments": true,
+    "alpha": 32,
+    "batch_size": 2,
+    "distill_weight": 0.2,
+    "epochs": 3,
+    "gradient_accumulation": 8,
+    "learning_rate": 0.0002,
+    "lora_dropout": 0.05,
+    "lora_modules": [
+      "q_proj",
+      "v_proj",
+      "in_proj_qkv",
+      "out_proj"
+    ],
+    "max_tokens": 384,
+    "rank": 16,
+    "seed": 42,
+    "student": {
+      "model": "Qwen/Qwen3.5-9B",
+      "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a"
+    }
+  },
+  "sizes": {
+    "sms_feedback": 1,
+    "sms_train": 1110,
+    "video_support": 256
+  },
+  "steps": 8,
+  "temperatures": {
+    "comments": [
+      2.3726415634713423,
+      3.0298870825670114
+    ],
+    "sms": [
+      1.836626251791766,
+      2.3118224511809564
+    ]
+  },
+  "trainable_parameters": 4096,
+  "update": "frozen_backbone_head"
+}

@@ -35,6 +35,31 @@ NOW = Limits(wait_ms=0)
 
 
 class CausalTests(unittest.TestCase):
+    def test_recall_service_and_replay_use_the_same_band(self):
+        parser = argparse.ArgumentParser()
+        serving.arguments(parser)
+        args = parser.parse_args("--model model --data data --policy record --recall-priority".split())
+        policy = Policy(.5, fast_cut=.25, radius=.11, expert_cut=.9, recall_priority=True)
+        meta = dict(dataset_id="data", artifact_id="artifact", recipe=dict(seed=42))
+        selected = dict(policy.parameters(), budget=0)
+        key = digest(dict(dataset_id="data", artifact_id="artifact", selected=selected))
+        doc = dict(meta, recall_priority=dict(selected=selected, policy_id=key))
+        with (patch.object(serving, "Dataset") as dataset, patch.object(serving, "model_record", return_value=meta),
+              patch.object(serving, "read_json", return_value=doc),
+              patch("risk_funnel.llm.cost.recall_front", return_value=Fast()) as front):
+            dataset.return_value.id = "data"
+            dataset.return_value.rows.return_value = [REQUEST]
+            _, _, kwargs = serving.load(args)
+            self.assertEqual(kwargs["policy"].parameters(), selected)
+            front.assert_called_once_with(dataset.return_value, 42)
+            selected["fast_cut"] = .1
+            with self.assertRaises(ValueError):
+                serving.load(args)
+        with Cascade(Fast(), Expert(), policy, DEV, NOW) as service:
+            self.assertEqual(service.decide(REQUEST)["risk_label"], "spam")
+            result = service.decide(REQUEST)
+            self.assertEqual((result["path"], result["risk_label"]), ("expert", "ham"))
+
     def test_short_delta_agrees_with_token_recurrence_and_is_causal(self):
         import torch
         from risk_funnel.llm.graph import short_delta

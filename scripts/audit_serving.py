@@ -90,7 +90,7 @@ def measure(data, name, precision, expected_id, *, dual_graph=False, run=RUN):
                      prefix_latency=latency_stats(times[:N]))
     return dict(model=name, artifact_id=expected_id, precision=precision,
                 batch_predictions_sha256=report["predictions_sha256"],
-                changed_ids=[rows[i]["id"] for i in np.flatnonzero(different)],
+                changed_decisions={rows[i]["id"]: list(labels[i]) for i in np.flatnonzero(different)},
                 elapsed_ms=times, **latency_stats(times), **extra)
 
 
@@ -198,7 +198,8 @@ def main():
     results = []
     for model, precision, expected_id in jobs:
         result = measure(data, model, precision, expected_id)
-        print(model, precision, latency_stats(result["elapsed_ms"]), "changed:", result["changed_ids"], flush=True)
+        print(model, precision, latency_stats(result["elapsed_ms"]), "changed:", list(result["changed_decisions"]),
+              flush=True)
         results.append(result)
         gc.collect()
         torch.cuda.empty_cache()

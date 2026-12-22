@@ -167,6 +167,16 @@ set -o pipefail
 gh release download qwen-governance-ablation --pattern qwen-governance-checkpoints.tar.gz --output - | tar -xz
 ```
 
+### 恢复同批学生和反馈模型
+
+在新检出的仓库中，先按上一节恢复治理模型，再从[扩展实验发布页](https://github.com/scallion7/jev-inspired-spam-triage/releases/tag/qwen-extended-study)恢复 2B、4B 和六组 9B 反馈检查点。六组候选通过相对链接共用首轮 9B 的适配器、分词器与初筛器。请保留目录结构。运行推理还需准备对应版本的 Qwen 基座。
+
+```bash
+set -o pipefail
+gh release download qwen-extended-study --pattern qwen-extended-checkpoints.tar.gz --output - | tar -xz
+python -m scripts.verify_study --check-models
+```
+
 <a id="study"></a>
 
 ## 扩展实验与自动服务
@@ -181,11 +191,11 @@ export TOKENIZERS_PARALLELISM=false
 bash scripts/run-study.sh runs/qwen9b
 ```
 
-`runs/gpu2` 使用历史命名，已有模型和新建的 2B、4B、反馈检查点在本机保留。运行 `bash scripts/run-study.sh runs/gpu2` 需要这些本地附件。新检出仓库只含实验清单、对照和必要的原始预测，历史发布附件不含本次训练的小模型与反馈检查点。跨机器重新训练请从上方主流程使用独立运行目录。完整实验使用同一份配置和固定数据指纹，模型、策略、预测或反馈校验不一致时停止。
+`runs/gpu2` 使用仓库归档命名。在新检出的仓库中，恢复上方两组附件后即可复用这些模型。要从头训练，请从主流程开始，使用独立运行目录。完整实验按同一份配置匹配数据、模型、策略和预测。
 
 ### 分开复现各项实验
 
-以下命令对应本机已有目录。归档原始预测可直接在 CPU 上重算异常指标与 ExAIS 分流，需有经校验的 ExAIS 缓存或允许程序首次下载公开语料。
+以下命令对应本机已有目录。归档原始预测可直接在 CPU 上重算异常指标与 ExAIS 分流，需有本地 ExAIS 缓存或允许程序首次下载公开语料。
 
 ```bash
 r=runs/gpu2
@@ -196,7 +206,7 @@ python -m scripts.adapted_cascade --verify
 python -m scripts.verify_study
 ```
 
-下列各项需要模型文件。错例、等量随机、不确定性和高置信错例共享当轮的抽样上限。已完成轮次按设置和模型哈希恢复。历史反馈池按模板族随机分批，事件回流按时间分批。默认缓存 Qwen 的五个候选向量，只更新共享决策头和校准温度。每轮比较当前模型与候选，严格改善才更新。所有路径锁定后再打开留出集。对冻结池可以配置 `--update lora` 从相同的基座和累计采纳样本重新训练，使用不同训练配置的独立输出目录。该模式会显著增加计算量。
+下列各项需要模型文件。错例、等量随机、不确定性和高置信错例共享当轮的抽样上限。已完成轮次按实验设置和对应检查点恢复。历史反馈池按模板族随机分批，事件回流按时间分批。默认缓存 Qwen 的五个候选向量，只更新共享决策头和校准温度。每轮比较当前模型与候选，严格改善才更新。所有路径锁定后再打开留出集。对冻结池可以配置 `--update lora` 从相同的基座和累计采纳样本重新训练，使用不同训练配置的独立输出目录。该模式会显著增加计算量。
 
 ```bash
 python -m risk_funnel.llm.feedback --data "$r/data" --model "$m" --governance "$r/labels-strict" \
@@ -215,7 +225,7 @@ python -m scripts.adapted_cascade --save
 
 ```bash
 python -m scripts.development_scores --data "$r/data" --model "$m" --batch 8 --precision bf16 int4
-python -m risk_funnel.llm.cost --data "$r/data" --model "$m" --out "$d/policy.json" \
+python -m risk_funnel.llm.cost --data "$r/data" --model "$m" --with-recall --out "$d/policy.json" \
     --cny-per-hour 4 --fp-cny 0.01 --fn-cny 0.05 --max-budget 0.20 --max-fpr 0.03 \
     --min-precision 0.80 --min-recall 0.95 --max-gib 24
 python -m scripts.benchmark_cascade --data "$r/data" --model "$m" --policy "$d/policy.json" \
@@ -231,13 +241,32 @@ done
 
 示例的价格和约束可通过 `CNY_PER_HOUR`、`FP_CNY`、`FN_CNY`、`MAX_BUDGET`、`MAX_FPR`、`MIN_PRECISION`、`MIN_RECALL`、`MAX_GIB` 传入扩展脚本。费用估算将预热后的单条 CPU 处理秒数乘以输入量，再加批量专家每条秒数乘以调用量，折算整机租价后加误报和漏报损失。显存限制只约束预热后已分配的显存，INT4 还需要加载和转换 BF16 的启动空间。将 `--out "$d/policy.json"` 换成 `--validation-only` 即可探索单价和约束，不读测试集、不覆盖策略。验证集无可行策略时直接停止。测试集不达标会写入 `acceptance=failed` 和违反的条件，仍允许本地诊断回放。程序不会改动部署。
 
-只有 BF16 常驻权重可用 `--graph-width 192`，对单请求复用 CUDA 图。加 `--graph-solve` 时在图中用单位下三角方程求解短序列的门控增量注意力。超长输入和批量请求沿用常规执行路径。两种加速模式都用预热样本校验候选首选项。直接双题服务同样支持 `python -m risk_funnel.llm serve --model "$r/governed-2b-adapted" --graph-width 192 --graph-solve`。长样本不会因为图宽额外截断。量化或纯初筛实验请省略三个图对照参数。
+只有 BF16 常驻权重可用 `--graph-width 192`，对单请求复用 CUDA 图。加 `--graph-solve` 时在图中用单位下三角方程求解短序列的门控增量注意力。超长输入和批量请求沿用常规执行路径。两种加速模式都用预热样本检查首选项是否一致。直接双题服务同样支持 `python -m risk_funnel.llm serve --model "$r/governed-2b-adapted" --graph-width 192 --graph-solve`。长样本不会因为图宽额外截断。量化或纯初筛实验请省略三个图对照参数。
 
 三轮对照的入选检查点与主流程选轮不同时，扩展脚本还会为它独立采集两种精度的开发分数。调用 `risk_funnel.llm.cost --infer-routed` 后，仅对冻结策略选中的留出样本执行 GPU 复判，分数直接保存在 `feedback-loop/policy.json`，避免另存整份留出预测。
+
+### 召回优先的 INT4 服务
+
+`--with-recall` 在同一份策略记录中保留原成本方案和 `recall_priority`。新方案用训练分区的公开短信标签拟合初筛器，围绕 0.5 选择送入 9B 的分数区间。初筛判定阈值独立选择。先按验证集漏报数排序，同分按成本选优。两套方案都在读取测试集前锁定。仅探索验证配置时可用 `--validation-only --with-recall`。
+
+下列命令使用首轮 9B 和冻结的召回优先策略。复现反馈组时，将模型换为 `$r/feedback-loop/` 下由 `study.json` 的 `selected` 指定的目录，策略换为 `$r/feedback-loop/policy.json`。重新计算反馈组成本时同时使用 `--infer-routed` 和 `--with-recall`。
+
+```bash
+python -m scripts.benchmark_cascade --data "$r/data" --model "$m" --policy "$d/policy.json" \
+    --recall-priority --samples 1032 --clients 1 2 8 --compare-batching 8 150 --out "$d/cascade-http.json"
+python -m risk_funnel.llm.serving --data "$r/data" --model "$m" --policy "$d/policy.json" \
+    --recall-priority --port 8765
+```
+
+显存紧张时，先执行 `unset JEV_OFFLOAD_STUDENT` 和 `export JEV_LAYERWISE_INFERENCE=1`，再运行以上命令。此模式用于 BF16、INT4 推理，逐层将主机权重传至 GPU。权重传输会增大复判时延，不能与 CUDA 图、FP8 或训练卸载同时使用。恢复常驻推理时执行 `unset JEV_LAYERWISE_INFERENCE`。
+
+复现[分层回放](../reports/reviewer-audit/REPORT.md#recall-priority)时，在分层模式下给压测命令加上 `--compare-pinned`，在最高并发下追加锁页内存对照。直接启用锁页传输可设置 `JEV_LAYERWISE_INFERENCE=pinned`，需要为各解码层权重预留可锁定的主机内存。批量对照独立使用 `--batch-size 8 --wait-ms 150`。两种配置均保留 5 秒超时，遇到超时会回退到初筛。
 
 ### 服务和时间段反馈
 
 要在本机验证自动回流，可在已绑定单张 GPU 的大模型环境中执行 `RUN_JUDGE_SMOKE=1 python -m unittest discover -s tests -p test_cost_events.py`。测试使用 `runs/gpu2` 的数据和初筛器、固定版本的 27B 与 3B 权重及 ExAIS 缓存。它向临时回环服务提交合成短信和去重对照，测试结束时自动清理临时日志与候选。
+
+显存紧张时可给 `risk_funnel.llm.events` 添加 `--judge-memory-gib 2`，让教师与复核器依次借助主机内存加载。该参数限制自动放置权重时的显存预算，仍需为激活和临时张量预留空间。
 
 ```bash
 python -m risk_funnel.llm.serving --data "$r/data" --model "$m" --policy "$d/policy.json" --port 8765
@@ -247,7 +276,7 @@ python -m risk_funnel.llm.serving --data "$r/data" --model "$m" --policy "$d/pol
 
 `GET /metrics` 提供分支计数、已预留调用数、实际复判数、批量分布、队列深度、失败熔断和最近一窗初筛分数相对开发集的分布距离。默认最多积累 4 条、等待 2 ms、队列容量 32。超时 5 秒或队满时立即沿用初筛判定。连续 3 次超时或推理失败后暂停复判 30 秒，再自动尝试。失败不退还预算。分布漂移是监测信号，不能代替有标签的质量评测。
 
-日志默认关闭。开启时给服务增加 `--events runs/live/events.jsonl`，响应带 `request_id`。日志含规范化后的正文，仍可能含隐私信息，仅应在获准的本地范围启用。以下示范按带时区的已结束区间采集短信，使用同一事件文件，左闭右开。运行时将起止时间换成实际采集区间。脚本会取复判样本及随机抽取的 10% 初筛样本，按请求 ID 的哈希稳定抽取，排除重复模板、较早记录、项目评测与 ExAIS 模板。保留后续时间段供独立验收。
+日志默认关闭。开启时给服务增加 `--events runs/live/events.jsonl`，响应带 `request_id`。日志含规范化后的正文，仍可能含隐私信息，仅应在获准的本地范围启用。以下示范按带时区的已结束区间采集短信，使用同一事件文件，左闭右开。运行时将起止时间换成实际采集区间。脚本会取复判样本及随机抽取的 10% 初筛样本，按请求 ID 固定抽样，排除重复模板、较早记录、项目评测与 ExAIS 模板。保留后续时间段供独立验收。
 
 ```bash
 python -m risk_funnel.llm.events --events runs/live/events.jsonl --model "$m" --data "$r/data" \

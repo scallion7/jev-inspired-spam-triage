@@ -21,6 +21,8 @@ jobs:
         env:
           HF_HUB_OFFLINE: '1'
         run: python -m unittest discover -s tests -v
+      - name: Replay archived model decisions and cost constraints
+        run: python -m scripts.verify_study
       - name: Run the public-corpus experiment
         if: github.event_name == 'workflow_dispatch'
         run: |

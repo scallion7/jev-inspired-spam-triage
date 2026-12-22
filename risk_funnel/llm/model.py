@@ -165,19 +165,41 @@ class Runtime:
             raise ValueError("Host-backed student projections support BF16 inference")
         self.meta = manifest if manifest is not None else manifest_for(directory)
         self.device = cuda_device()
-        decoder, width, _ = base(self.meta["base"], self.device)
-        adapter = PeftModel.from_pretrained(decoder, str(directory / "adapter"), is_trainable=False)
-        # Identical merged reference for each precision; conversion happens after LoRA merge.
-        merged = adapter.merge_and_unload()
-        del adapter
+        placement = os.environ.get("JEV_LAYERWISE_INFERENCE", "0")
+        if placement not in ("0", "1", "pinned"):
+            raise ValueError("JEV_LAYERWISE_INFERENCE expects 0, 1 or pinned")
+        self.layerwise = placement != "0"
+        self.pinned = False
+        self.int4_layers = self.fp8_layers = 0
+        if self.layerwise:
+            from .offload import stream_student
+            if precision == "fp8" or os.environ.get("JEV_OFFLOAD_STUDENT") == "1":
+                raise ValueError("Layerwise inference requires BF16 or INT4 without training offload")
+            merged, width, _ = base(self.meta["base"], torch.device("cpu"))
+            self.int4_layers = stream_student(merged, directory / "adapter", self.device,
+                                              int4 if precision == "int4" else None)
+        else:
+            decoder, width, _ = base(self.meta["base"], self.device)
+            adapter = PeftModel.from_pretrained(decoder, str(directory / "adapter"), is_trainable=False)
+            merged = adapter.merge_and_unload()
+            del adapter
+            self.fp8_layers = fp8(merged, self.device) if precision == "fp8" else 0
+            self.int4_layers = int4(merged, self.device) if precision == "int4" else 0
         self.model = DecisionModel(merged, width, self.device).eval()
+        if placement == "pinned":
+            self.pin_layers()
         self.model.head.load_state_dict(load_file(str(directory / "head.safetensors")))
-        self.fp8_layers = fp8(merged, self.device) if precision == "fp8" else 0
-        self.int4_layers = int4(merged, self.device) if precision == "int4" else 0
         self.precision = precision
         self.codec = Codec(AutoTokenizer.from_pretrained(directory / "tokenizer"), self.meta["max_tokens"])
 
     graph = None
+
+    def pin_layers(self):
+        if not self.layerwise:
+            raise ValueError("Only host-backed decoder layers can be pinned")
+        for layer in self.model.backbone.layers:
+            layer.pin()
+        self.pinned = True
 
     def enable_graph(self, example, width=192, solve=False):
         from .graph import SingletonGraph

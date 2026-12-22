@@ -1,5 +1,6 @@
 """Single-GPU execution of frozen Qwen3.5 weights with CPU backing storage."""
 from itertools import chain
+from threading import Lock
 
 import torch
 from torch import nn
@@ -25,6 +26,55 @@ class _HostEmbedding(nn.Module):
 
     def forward(self, ids):
         return nn.functional.embedding(ids.cpu(), self.weight, self.padding_idx).to(ids.device)
+
+
+class _StreamLayer(nn.Module):
+    """Keep one frozen decoder block on the host and stage its weights for a forward."""
+    def __init__(self, block):
+        super().__init__()
+        self.block = block.cpu()
+        self.lock = Lock()
+        self.pinned = False
+
+    def pin(self):
+        with self.lock:
+            self.block._apply(lambda tensor: tensor.pin_memory())
+            self.pinned = True
+
+    def forward(self, hidden, **kwargs):
+        # functional_call temporarily replaces tensors on the original module.
+        with self.lock:
+            weights = {k: v.to(hidden.device, non_blocking=self.pinned) for k, v in
+                       chain(self.block.named_parameters(), self.block.named_buffers())}
+            return torch.func.functional_call(self.block, weights, (hidden,), kwargs, strict=True)
+
+
+@torch.no_grad()
+def stream_student(decoder, adapter_path, device, quantize=None):
+    """Merge on CUDA one projection at a time, then pack and offload each block."""
+    from peft import PeftModel
+    from peft.tuners.lora.layer import Linear
+
+    adapter = PeftModel.from_pretrained(decoder, str(adapter_path), is_trainable=False, torch_device="cpu")
+    merged = 0
+    for name, module in list(decoder.named_modules()):
+        if isinstance(module, Linear):
+            module.to(device)
+            module.merge()
+            decoder.set_submodule(name, module.get_base_layer().cpu())
+            merged += 1
+    del adapter
+    if not merged or any("lora_" in k for k, _ in decoder.named_parameters()):
+        raise ValueError("Expected linear LoRA projections on the text decoder")
+    decoder.embed_tokens = _HostEmbedding(decoder.embed_tokens)
+    decoder.rotary_emb.to(device)
+    decoder.norm.to(device)
+    packed = 0
+    for index, layer in enumerate(decoder.layers):
+        if quantize is not None:
+            packed += quantize(layer.to(device), device)
+        decoder.layers[index] = _StreamLayer(layer)
+    return packed
 
 
 def place_student(decoder, device):

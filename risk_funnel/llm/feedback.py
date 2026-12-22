@@ -88,6 +88,19 @@ def transitions(rows, before, after):
     return dict(joint=counts(a.all(1), b.all(1)), risk=counts(a[:, 0], b[:, 0]))
 
 
+def encode_decisions(probs):
+    """One digit per row in the dataset's fixed split order, independent of targets."""
+    return "".join(str(3 * risk + route) for risk, route in answers(probs))
+
+
+def decode_decisions(trace, size):
+    """Reconstruct hard answers for quality and transitions, never for calibration."""
+    if not isinstance(trace, str) or len(trace) != size or set(trace) - set("012345"):
+        raise ValueError("Invalid feedback decisions")
+    risk, route = np.divmod(np.fromiter(trace, dtype=int), 3)
+    return np.column_stack((np.eye(2)[risk], np.eye(3)[route]))
+
+
 def rank(report):
     error, joint = development_score(report)
     return error, -joint
@@ -211,13 +224,14 @@ class Replay:
         return self.predictions[key]
 
     def evaluate(self, name, splits, baseline=None):
-        reports, changes = {}, {}
+        reports, changes, decisions = {}, {}, {}
         for split, rows in splits.items():
             pred = self.predict(name, split, rows)
+            decisions[split] = encode_decisions(pred)
             reports[split] = quality(rows, pred)
             if baseline is not None:
                 changes[split] = transitions(rows, self.predict(baseline, split, rows), pred)
-        return dict(metrics=reports, changes=changes)
+        return dict(metrics=reports, changes=changes, decisions=decisions)
 
     def fit_head(self, parent, dest, split, rows, selected):
         import torch
@@ -296,6 +310,34 @@ class Replay:
         return name, saved["artifact_id"]
 
 
+def restore_decisions(engine, study):
+    """Upgrade an older study only if every replay agrees with its original aggregates."""
+    parents = {arm["candidate"]: arm["parent"] for step in study["rounds"]
+               for arm in step["arms"].values() if arm["candidate"] is not None}
+    parents[engine.initial] = None
+    changed = False
+    for section in ("models", "holdouts"):
+        missing = [name for name, rec in study.get(section, {}).items() if "decisions" not in rec]
+        if not missing:
+            continue
+        if section == "holdouts":
+            if "selected" not in study:
+                raise ValueError("Feedback winner must be locked before replaying holdouts")
+            splits = {s: engine.data.rows(s) for s in engine.holdout_names}
+            disjoint(*engine.reserved, *splits.values())
+        else:
+            splits = engine.development
+        for name in missing:
+            record = study[section][name]
+            baseline = parents[name] if section == "models" else (None if name == engine.initial else engine.initial)
+            replay = engine.evaluate(name, splits, baseline)
+            if any(replay[k] != record[k] for k in ("metrics", "changes")):
+                raise ValueError(f"Cannot restore different feedback decisions for {name}")
+            record["decisions"] = replay["decisions"]
+            changed = True
+    return changed
+
+
 def run(engine, out, holdouts):
     settings, initial = engine.settings, engine.initial
     path = out / "study.json"
@@ -306,6 +348,8 @@ def run(engine, out, holdouts):
         for key, item in study["models"].items():
             if manifest_for(out / key)["artifact_id"] != item["artifact_id"]:
                 raise ValueError("Changed feedback checkpoint")
+        if restore_decisions(engine, study):
+            publish(path, study)
     else:
         if out.exists() and any(out.iterdir()):
             raise ValueError("Use an empty output directory or resume a matching study")

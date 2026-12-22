@@ -1,5 +1,4 @@
 import argparse
-from dataclasses import asdict
 from datetime import datetime, timedelta, timezone
 import json
 import os
@@ -16,7 +15,7 @@ import numpy as np
 from risk_funnel.decision.evaluation import read_jsonl, write_jsonl
 from risk_funnel.decision.revision_data import fingerprint
 from risk_funnel.io import write_json
-from risk_funnel.llm.cost import Scenario, development, replay, run, search
+from risk_funnel.llm.cost import Scenario, development, policy_mask, recall_front, replay, run, search
 from risk_funnel.llm.data import digest
 from risk_funnel.llm.events import EventLog, analyse, incoming_rows, instant, select
 
@@ -25,6 +24,27 @@ PROFILE = dict(fast_per_row=.01, expert_per_row=.20, warm_gib=12.)
 
 
 class CostTests(unittest.TestCase):
+    def test_recall_selection_prioritizes_misses_and_keeps_guards(self):
+        y = np.array([0, 0, 1, 1])
+        scores = np.array([.1, .35, .3, .9])
+        def choose(max_fpr):
+            scenario = Scenario(max_fpr=max_fpr, min_recall=.5, min_precision=.5, fn_cny=0.)
+            return search(y, scores, {"bf16": scores}, {"bf16": PROFILE}, [0], 4, [.25, .5],
+                          scenario, recall_priority=True)[0]
+        self.assertEqual(choose(.5)["metrics"]["fn"], 0)
+        self.assertEqual(choose(.1)["metrics"]["fp"], 0)
+        self.assertEqual(choose(.1)["metrics"]["fn"], 1)
+        data = Mock()
+        with patch("risk_funnel.llm.cost.FastModel.fit"):
+            data.rows.return_value = []
+            recall_front(data, 42)
+        data.rows.assert_called_once_with("train")
+
+    def test_admission_does_not_follow_lower_decision_threshold(self):
+        scores = [.1, .22, .45, .61, .95]
+        policy = dict(fast_cut=.25, budget=1, window=5, radius=.2, recall_priority=True)
+        self.assertEqual(policy_mask(scores, policy).tolist(), [False, False, True, True, False])
+
     def test_constraints_and_error_price_can_change_winner(self):
         y = np.array([0, 1, 0, 1])
         fast = np.array([.01, .49, .03, .98])
@@ -158,7 +178,7 @@ class EventTests(unittest.TestCase):
         with TemporaryDirectory() as temp:
             work = Path(temp)
             start = datetime.now(timezone.utc)
-            opts["events"] = EventLog(work / "incoming.jsonl", meta, asdict(opts["policy"]))
+            opts["events"] = EventLog(work / "incoming.jsonl", meta, opts["policy"].parameters())
             with serving.Cascade(**opts) as app, serving.server(app, 0) as httpd:
                 thread = Thread(target=httpd.serve_forever, kwargs={"poll_interval": .05})
                 thread.start()
@@ -172,7 +192,7 @@ class EventTests(unittest.TestCase):
             stop = datetime.now(timezone.utc)
             subprocess.run([sys.executable, "-m", "risk_funnel.llm.events", *cfg, "--events", str(opts["events"].path),
                             "--start", start.isoformat(), "--stop", stop.isoformat(), "--fast-fraction", "1",
-                            "--out", str(work / "cohort")], check=True)
+                            "--judge-memory-gib", "2", "--out", str(work / "cohort")], check=True)
             result = work / "cohort/feedback.json"
             self.assertEqual(read_json(result)["filters"], {"sampled_fast":3, "duplicate_or_reserved":2})
             rows = incoming_rows(result, data, meta)

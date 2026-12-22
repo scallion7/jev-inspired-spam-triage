@@ -32,9 +32,22 @@ class Policy:
     expert_cut: float = .5
     precision: str = "bf16"
     radius: float | None = None
+    recall_priority: bool = False
+
+    @property
+    def center(self):
+        return .5 if self.recall_priority else self.fast_cut
+
+    def parameters(self):
+        params = asdict(self)
+        if not self.recall_priority:
+            del params["recall_priority"]
+        return params
 
     def __post_init__(self):
         Admission(self.budget, self.window, self.fast_cut)
+        if type(self.recall_priority) is not bool:
+            raise ValueError("Invalid recall mode")
         if (self.precision not in ("bf16", "int4", "fp8") or not 0 <= self.expert_cut <= 1
                 or (self.radius is not None and not 0 <= self.radius <= 1)):
             raise ValueError("Invalid precision, expert threshold or uncertainty radius")
@@ -66,9 +79,9 @@ class Cascade(AbstractContextManager):
         if policy.budget and (runtime is None or runtime.precision != policy.precision):
             raise ValueError("Expert precision differs from the chosen policy")
         self.fast, self.runtime, self.policy, self.limits = fast, runtime, policy, limits
-        self.gate = Admission(policy.budget, policy.window, policy.fast_cut)
+        self.gate = Admission(policy.budget, policy.window, policy.center)
         self.radius = {k: (policy.radius if policy.radius is not None else
-                           validation_radius(v, policy.budget, policy.fast_cut))
+                           validation_radius(v, policy.budget, policy.center))
                        for k, v in development_scores.items()}
         self.reference = {k: histogram(v) for k, v in development_scores.items()}
         self.recent = {k: deque(maxlen=policy.window) for k in development_scores}
@@ -207,7 +220,7 @@ class Cascade(AbstractContextManager):
                         batch_sizes=dict(self.batches), queue_depth=self.queue.qsize(), trips=self.trips,
                         paused=monotonic() < self.paused_until, drift=drift, radius=self.radius,
                         logging=self.events is not None, event_errors=self.event_errors,
-                        policy=asdict(self.policy), limits=asdict(self.limits))
+                        policy=self.policy.parameters(), limits=asdict(self.limits))
 
 
 class Loopback(ThreadingHTTPServer):
@@ -261,6 +274,7 @@ def arguments(parser):
     parser.add_argument("--graph-width", type=int, help="Capture BF16 singletons up to this many tokens")
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--policy", type=Path, help="Use the frozen SMS validation selection")
+    parser.add_argument("--recall-priority", action="store_true", help="Use the recall selection inside --policy")
     group.add_argument("--budget", type=float, help="Explicit experiment with a fixed fraction cap")
     parser.add_argument("--precision", choices=("bf16", "int4", "fp8"))
     for name in ("fast_cut", "expert_cut", "radius", "window"):
@@ -276,21 +290,30 @@ def load(args):
         raise ValueError("Model and development dataset mismatch")
     fields = ("budget", "fast_cut", "expert_cut", "radius", "window", "precision")
     overrides = {name: getattr(args, name) for name in fields if getattr(args, name) is not None}
+    if args.recall_priority and not args.policy:
+        raise ValueError("--recall-priority requires --policy")
     if args.policy:
         record = read_json(args.policy)
-        expected_id = digest({k: record.get(k) for k in ("dataset_id", "artifact_id", "selected")})
-        if (overrides or record.get("policy_id") != expected_id or record["dataset_id"] != data.id
-                or record["artifact_id"] != meta["artifact_id"] or not isinstance(record["selected"], dict)
-                or any(record["selected"].get(name) is None for name in fields)):
+        experiment = record.get("recall_priority", {}) if args.recall_priority else record
+        selected = experiment.get("selected")
+        expected_id = digest(dict(dataset_id=data.id, artifact_id=meta["artifact_id"], selected=selected))
+        if (overrides or experiment.get("policy_id") != expected_id or record["dataset_id"] != data.id
+                or record["artifact_id"] != meta["artifact_id"] or not isinstance(selected, dict)
+                or selected.get("recall_priority", False) is not args.recall_priority
+                or any(selected.get(name) is None for name in fields)):
             raise ValueError("Require an intact SMS policy for this model and dataset without overrides")
-        policy = Policy(**{name: record["selected"][name] for name in fields})
+        policy = Policy(**selected)
     else:
         policy = Policy(**overrides)
     limits = Limits(**{k: getattr(args, k) for k in asdict(Limits())})
-    for name in ("fast/vocabulary.json", "fast/weights.npz"):
-        if fingerprint(args.model / name) != meta["files"][name]:
-            raise ValueError("Fast classifier fingerprint mismatch")
-    fast = FastModel.load(args.model / "fast")
+    if policy.recall_priority:
+        from .cost import recall_front
+        fast = recall_front(data, meta["recipe"]["seed"])
+    else:
+        for name in ("fast/vocabulary.json", "fast/weights.npz"):
+            if fingerprint(args.model / name) != meta["files"][name]:
+                raise ValueError("Fast classifier fingerprint mismatch")
+        fast = FastModel.load(args.model / "fast")
     splits = {"sms": "validation"}
     if not args.policy and meta["recipe"]["adapt_comments"]:
         splits["comments"] = "video_calibration"
@@ -317,7 +340,7 @@ def main():
     _, meta, kwargs = load(args)
     if args.events:
         from .events import EventLog
-        kwargs["events"] = EventLog(args.events, meta, asdict(kwargs["policy"]))
+        kwargs["events"] = EventLog(args.events, meta, kwargs["policy"].parameters())
     with Cascade(**kwargs) as cascade, server(cascade, args.port) as httpd:
         print(f"127.0.0.1:{httpd.server_port} {meta['artifact_id']}", flush=True)
         httpd.serve_forever()
